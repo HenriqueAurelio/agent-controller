@@ -4228,3 +4228,181 @@ textarea.associations {
   font-family: Consolas, 'DejaVu Sans Mono', monospace;
   font-size: 12px;
 }
+
+/* Token spend: tiles of totals, the spend of each day, and what spent the most. */
+.usage-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 12px;
+}
+.usage-loading {
+  font-size: 11px;
+}
+.usage-empty {
+  max-width: 640px;
+  margin: 24px auto;
+  text-align: center;
+}
+.usage-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 10px;
+}
+.usage-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg-raised);
+}
+.usage-tile-label {
+  color: var(--muted);
+  font-size: 11px;
+}
+.usage-tile-value {
+  display: flex;
+  flex-direction: column;
+  font-size: 22px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.usage-tile-value small {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 400;
+}
+.usage-note {
+  margin: 8px 0 12px;
+  font-size: 11px;
+}
+.usage-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+  gap: 10px;
+  margin-top: 10px;
+}
+.usage-card {
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg-raised);
+}
+.usage-card h3 {
+  margin: 0 0 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.usage-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.usage-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 3.5em;
+  grid-template-rows: auto 6px;
+  column-gap: 10px;
+  row-gap: 3px;
+  width: 100%;
+  padding: 5px 4px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+.usage-row.clickable {
+  cursor: pointer;
+}
+.usage-row.clickable:hover,
+.usage-row.clickable:focus-visible {
+  background: var(--bg-hover);
+}
+.usage-row-label {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  font-size: 12px;
+}
+.usage-row-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.usage-row-meta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+}
+.usage-tag {
+  flex: none;
+  padding: 0 5px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--muted);
+  font-size: 10px;
+}
+.usage-row-value,
+.usage-row-share {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.usage-bar {
+  grid-column: 1 / -1;
+  height: 6px;
+}
+.usage-bar > span {
+  display: block;
+  height: 100%;
+  min-width: 2px;
+  border-radius: 0 4px 4px 0;
+  background: var(--accent);
+}
+.usage-day-bars {
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  height: 140px;
+  overflow-x: auto;
+}
+.usage-day {
+  display: flex;
+  flex: 1 0 22px;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  max-width: 48px;
+}
+.usage-day-value {
+  min-height: 14px;
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.usage-day-track {
+  display: flex;
+  flex: 1;
+  align-items: flex-end;
+  width: 100%;
+}
+.usage-day-track > span {
+  display: block;
+  width: 100%;
+  border-radius: 4px 4px 0 0;
+  background: var(--accent);
+}
+.usage-day:hover .usage-day-track > span {
+  opacity: 0.8;
+}
+.usage-day-label {
+  font-size: 10px;
+}

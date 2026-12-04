@@ -4,7 +4,7 @@ import { isHorizontal } from '@shared/layout';
 import { statusLabel, type SessionGroup, type SessionView } from '@shared/session';
 import { hint } from '../lib/format';
 import { GroupActions, GroupSonar, RenameInput, SessionItemContent } from './SidebarItems';
-import { SidebarToolbar } from './SidebarToolbar';
+import { SidebarToolbar, type MainView } from './SidebarToolbar';
 import { useT } from '../lib/i18n';
 import { store, useAppState } from '../lib/store';
 
@@ -28,18 +28,9 @@ interface Props {
   marked: string[];
   onMarkedChange(ids: string[]): void;
   onSendPrompt(ids: string[]): void;
-  /** Opens or closes the overview of every session. */
-  onOverview(): void;
-  overviewOpen: boolean;
-  /** Opens or closes the task board. */
-  onBoard(): void;
-  boardOpen: boolean;
-  /** Opens or closes the pull requests of the watched repositories. */
-  onPulls(): void;
-  pullsOpen: boolean;
-  /** Opens or closes the commands that run in the background. */
-  onBackground(): void;
-  backgroundOpen: boolean;
+  /** The screen in place of the terminal, if any; `onView` opens or closes one. */
+  view: MainView | null;
+  onView(view: MainView): void;
 }
 
 type Dragging = { kind: 'session'; id: string } | { kind: 'group'; id: string };
@@ -59,14 +50,8 @@ export function Sidebar({
   marked,
   onMarkedChange,
   onSendPrompt,
-  onOverview,
-  overviewOpen,
-  onBoard,
-  boardOpen,
-  onPulls,
-  pullsOpen,
-  onBackground,
-  backgroundOpen,
+  view,
+  onView,
 }: Props) {
   const sonarRuns = useSonarRuns();
   const sessions = useAppState((s) => s.sessions);
@@ -430,14 +415,8 @@ export function Sidebar({
   return (
     <aside className="sidebar" aria-label={t('common.sessions')}>
       <SidebarToolbar
-        onOverview={onOverview}
-        overviewOpen={overviewOpen}
-        onBoard={onBoard}
-        boardOpen={boardOpen}
-        onPulls={onPulls}
-        pullsOpen={pullsOpen}
-        onBackground={onBackground}
-        backgroundOpen={backgroundOpen}
+        view={view}
+        onView={onView}
         onNewGroup={() => onEditGroup()}
         onNewExperiment={onNewExperiment}
         onPreferences={onPreferences}

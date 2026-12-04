@@ -78,6 +78,7 @@ export function buildCommands({
     action('board'),
     action('pulls'),
     action('background'),
+    action('usage'),
     {
       id: 'new-task',
       title: t('command.newTask'),

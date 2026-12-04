@@ -9,12 +9,10 @@
     "src/core/git/OverlapService.ts": 503,
     "src/core/sessions/SessionManager.ts": 1520,
     "src/core/tasks/TaskBoard.ts": 526,
-    "src/main/app.ts": 873,
-    "src/main/ipc.ts": 510,
-    "src/renderer/src/App.tsx": 1112,
+    "src/main/app.ts": 866,
+    "src/renderer/src/App.tsx": 1042,
     "src/renderer/src/components/ChangesPanel.tsx": 753,
-    "src/renderer/src/components/Sidebar.tsx": 516,
     "src/renderer/src/diffFrame.ts": 561,
-    "src/shared/ipc.ts": 724
+    "src/shared/ipc.ts": 698
   }
 }

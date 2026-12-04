@@ -1,6 +1,6 @@
 # Uso e custo por sessão
 
-- **Estado:** proposta, escolhida para a primeira leva. A primeira tarefa é uma sondagem: os campos abaixo precisam ser conferidos nas versões instaladas antes de qualquer código.
+- **Estado:** pronta. O contexto por sessão (badge na lista) e a tela **Gastos de tokens** (`Ctrl+Shift+Y`: custo estimado e tokens por sessão, tarefa, modelo, parte do trabalho e dia) estão no [README](../../../README.md#gastos-de-tokens). A sondagem abaixo foi resolvida lendo os arquivos de conversa dos agentes, não a status line: o custo do Claude Code é estimado pela tabela de preços da API, e o do Codex fica de fora ("sem preço").
 - **ADR:** nova, "De onde vem o uso de cada agente".
 
 ## O problema

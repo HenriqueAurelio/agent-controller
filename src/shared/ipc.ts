@@ -31,6 +31,7 @@ import type { CodeThemeData, CodeThemeInfo } from './codeThemes';
 import type { Preferences } from './prefs';
 import type { AvailableRepos, Forge, GhAccounts, GuardState, IssueList, PullsState } from './pulls';
 import type { BackgroundState } from './background';
+import type { UsagePeriod, UsageReport } from './usage';
 import type { NewReviewComment, ReviewComment } from './review';
 import type { MergeOptions, OpenedPull, PullReviewData, ReviewSubmission } from './pullReview';
 import type { BranchInfo, OpenPullInput } from './branch';
@@ -56,6 +57,9 @@ import type {
   TerminalSize,
   WorktreeOnClose,
 } from './session';
+import type { WorktreeOrigin, WorktreesInfo } from './worktrees';
+
+export type { WorktreeCopy, WorktreeOrigin, WorktreesInfo } from './worktrees';
 
 export interface AppInfo {
   version: string;
@@ -78,42 +82,6 @@ export interface TerminalSnapshot {
   data: string;
   cols: number;
   rows: number;
-}
-
-/** What a folder offers to a session in a copy of its repository. */
-export interface WorktreeOrigin {
-  /** The folder is in a git repository: a copy can be made of it. */
-  repo: boolean;
-  /** The branch checked out there, which a copy starts from unless told otherwise. */
-  current: string | null;
-  /** The local branches, the checked-out one first. */
-  branches: string[];
-}
-
-/** A copy of a repository the app made for a session. */
-export interface WorktreeCopy {
-  folder: string;
-  repoRoot: string;
-  branch: string | null;
-  /** Bytes in the folder; `sizeComplete` false when it was too big to count all of it. */
-  size: number;
-  sizeComplete: boolean;
-  /** Epoch milliseconds of the last change to the folder itself. */
-  modifiedAt: number;
-  /** The sessions that work in it. */
-  sessions: string[];
-}
-
-export interface WorktreesInfo {
-  /** Where new copies go: the one of the settings, or the default. */
-  folder: string;
-  defaultFolder: string;
-  /** The setting itself: empty for the default. */
-  configuredFolder: string;
-  setup: string;
-  /** Files of the repository copied into each new copy, one pattern per line. */
-  copy: string;
-  copies: WorktreeCopy[];
 }
 
 /** What a card of the overview shows of the repository of a session. */
@@ -409,6 +377,10 @@ export interface IpcCommands {
   'background:input': (id: string, data: string) => void;
   /** The size of the view of the output; every background terminal takes it. */
   'background:resize': (size: TerminalSize) => void;
+  /** Tokens and estimated cost of every session, open or closed, in the period. */
+  'usage:report': (period: UsagePeriod) => UsageReport;
+  /** Forgets the closed sessions: the report keeps only the ones in the list. */
+  'usage:clearClosed': () => void;
   /** The accounts logged in to `gh`, to pick the one that reads GitHub. */
   'pulls:accounts': () => GhAccounts;
   /** The failed pipeline of a pull request, ready for the prompt that sends it to an agent. */
@@ -641,6 +613,8 @@ export const COMMAND_CHANNELS = [
   'background:restart',
   'background:input',
   'background:resize',
+  'usage:report',
+  'usage:clearClosed',
   'pulls:fixPipeline',
   'pulls:guard',
   'pulls:setGuard',

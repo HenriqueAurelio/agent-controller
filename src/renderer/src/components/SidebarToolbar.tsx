@@ -2,15 +2,12 @@ import { hint } from '../lib/format';
 import { useT } from '../lib/i18n';
 import { useAppState } from '../lib/store';
 
+/** The screens shown in place of the terminal, one at a time. Each is also a shortcut action. */
+export type MainView = 'overview' | 'board' | 'pulls' | 'background' | 'usage';
+
 interface Props {
-  onOverview(): void;
-  overviewOpen: boolean;
-  onBoard(): void;
-  boardOpen: boolean;
-  onPulls(): void;
-  pullsOpen: boolean;
-  onBackground(): void;
-  backgroundOpen: boolean;
+  view: MainView | null;
+  onView(view: MainView): void;
   /** Without a group, asks for a new one. */
   onNewGroup(): void;
   onNewExperiment(): void;
@@ -19,14 +16,8 @@ interface Props {
 
 /** The top of the list of sessions: the panels, a new group or experiment, the preferences. */
 export function SidebarToolbar({
-  onOverview,
-  overviewOpen,
-  onBoard,
-  boardOpen,
-  onPulls,
-  pullsOpen,
-  onBackground,
-  backgroundOpen,
+  view,
+  onView,
   onNewGroup,
   onNewExperiment,
   onPreferences,
@@ -51,32 +42,32 @@ export function SidebarToolbar({
       <span className="sidebar-title">{t('common.sessions')}</span>
       <span className="spacer" />
       <button
-        className={`icon-button ${overviewOpen ? 'active' : ''}`}
+        className={`icon-button ${view === 'overview' ? 'active' : ''}`}
         title={hint(t('overview.open'), shortcuts.overview[0])}
         aria-label={t('overview.open')}
-        aria-pressed={overviewOpen}
+        aria-pressed={view === 'overview'}
         data-testid="overview-button"
-        onClick={onOverview}
+        onClick={() => onView('overview')}
       >
         ▦
       </button>
       <button
-        className={`icon-button ${boardOpen ? 'active' : ''}`}
+        className={`icon-button ${view === 'board' ? 'active' : ''}`}
         title={hint(t('board.open'), shortcuts.board[0])}
         aria-label={t('board.open')}
-        aria-pressed={boardOpen}
+        aria-pressed={view === 'board'}
         data-testid="board-button"
-        onClick={onBoard}
+        onClick={() => onView('board')}
       >
         ☷
       </button>
       <button
-        className={`icon-button pulls-button ${pullsOpen ? 'active' : ''}`}
+        className={`icon-button pulls-button ${view === 'pulls' ? 'active' : ''}`}
         title={hint(t('pulls.open'), shortcuts.pulls[0])}
         aria-label={t('pulls.open')}
-        aria-pressed={pullsOpen}
+        aria-pressed={view === 'pulls'}
         data-testid="pulls-button"
-        onClick={onPulls}
+        onClick={() => onView('pulls')}
       >
         ⇄
         {failingPulls > 0 && (
@@ -86,7 +77,7 @@ export function SidebarToolbar({
         )}
       </button>
       <button
-        className={`icon-button pulls-button ${backgroundOpen ? 'active' : ''}`}
+        className={`icon-button pulls-button ${view === 'background' ? 'active' : ''}`}
         title={hint(
           backgroundRunning > 0
             ? t('background.openRunning', { count: backgroundRunning })
@@ -94,10 +85,10 @@ export function SidebarToolbar({
           shortcuts.background[0],
         )}
         aria-label={t('background.open')}
-        aria-pressed={backgroundOpen}
+        aria-pressed={view === 'background'}
         data-testid="background-button"
         data-running={backgroundRunning}
-        onClick={onBackground}
+        onClick={() => onView('background')}
       >
         ▶
         {backgroundFell > 0 ? (
@@ -107,6 +98,16 @@ export function SidebarToolbar({
         ) : (
           backgroundRunning > 0 && <span className="background-dot" aria-hidden="true" />
         )}
+      </button>
+      <button
+        className={`icon-button pulls-button ${view === 'usage' ? 'active' : ''}`}
+        title={hint(t('usage.open'), shortcuts.usage[0])}
+        aria-label={t('usage.open')}
+        aria-pressed={view === 'usage'}
+        data-testid="usage-button"
+        onClick={() => onView('usage')}
+      >
+        $
       </button>
       <button
         className="icon-button group-add-button"

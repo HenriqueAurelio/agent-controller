@@ -24,6 +24,8 @@ import { useCustomThemes } from './lib/codeThemes';
 import { NewSessionDialog } from './components/NewSessionDialog';
 import { Overview } from './components/Overview';
 import { TaskBoard } from './components/TaskBoard';
+import { UsageView } from './components/UsageView';
+import type { MainView } from './components/SidebarToolbar';
 import { PullRequests } from './components/PullRequests';
 import { BackgroundCommands } from './components/BackgroundCommands';
 import { PreferencesDialog } from './components/PreferencesDialog';
@@ -127,13 +129,15 @@ export function App() {
   } | null>(null);
   const [changeCount, setChangeCount] = useState<number | null>(null);
   /** The grid of every session, in place of the terminal. */
-  const [overviewOpen, setOverviewOpen] = useState(false);
-  const [boardOpen, setBoardOpen] = useState(false);
-  const [pullsOpen, setPullsOpen] = useState(false);
+  const [view, setView] = useState<MainView | null>(null);
+  const overviewOpen = view === 'overview';
+  const boardOpen = view === 'board';
+  const pullsOpen = view === 'pulls';
+  const backgroundOpen = view === 'background';
+  const usageOpen = view === 'usage';
   // The pull request a clicked notice was about; a new object each time, so the same one twice
   // still scrolls to it.
   const [pullsFocus, setPullsFocus] = useState<{ key: string } | null>(null);
-  const [backgroundOpen, setBackgroundOpen] = useState(false);
   /** The local page shown in place of the terminal (ADR 0031). */
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   // The background command a clicked notice was about.
@@ -330,23 +334,11 @@ export function App() {
 
   // What is on top of the terminal right now, readable from a callback that runs later.
   const coveredRef = useRef(false);
-  const overviewOpenRef = useRef(false);
-  overviewOpenRef.current = overviewOpen;
-  const boardOpenRef = useRef(false);
-  boardOpenRef.current = boardOpen;
-  const pullsOpenRef = useRef(false);
-  pullsOpenRef.current = pullsOpen;
-  const backgroundOpenRef = useRef(false);
-  backgroundOpenRef.current = backgroundOpen;
+  const viewRef = useRef(view);
+  viewRef.current = view;
   // A panel beside the terminal leaves it in sight, and reachable.
   coveredRef.current = Boolean(
-    overlay ||
-    closing ||
-    overviewOpen ||
-    boardOpen ||
-    pullsOpen ||
-    backgroundOpen ||
-    (changesOpen && layout.panel === 'cover'),
+    overlay || closing || view || (changesOpen && layout.panel === 'cover'),
   );
 
   /**
@@ -366,47 +358,25 @@ export function App() {
     });
   }, []);
 
-  // The terminal gets the keyboard back on the next frame, once the overview is gone.
-  const closeOverview = useCallback(() => {
-    setOverviewOpen(false);
+  // The terminal gets the keyboard back on the next frame, once the screen over it is gone.
+  const closeView = useCallback(() => {
+    setView(null);
     focusTerminal(true);
   }, [focusTerminal]);
-  const closeBoard = useCallback(() => {
-    setBoardOpen(false);
-    focusTerminal(true);
-  }, [focusTerminal]);
-  const closePulls = useCallback(() => {
-    setPullsOpen(false);
-    setBackgroundOpen(false);
-    focusTerminal(true);
-  }, [focusTerminal]);
-  const closeBackground = useCallback(() => {
-    setBackgroundOpen(false);
-    focusTerminal(true);
-  }, [focusTerminal]);
-  const openFromBoard = useCallback(
+  /** A session picked on a screen (the grid, the board, the spend): the screen gives way to it. */
+  const openFromView = useCallback(
     (id: string) => {
       store.select(id);
-      closeBoard();
+      closeView();
     },
-    [closeBoard],
-  );
-  const openFromOverview = useCallback(
-    (id: string) => {
-      store.select(id);
-      closeOverview();
-    },
-    [closeOverview],
+    [closeView],
   );
   // A session picked anywhere else (the list, a notification) is what the user wants to see.
   const shownSelection = useRef(selectedId);
   useEffect(() => {
     if (shownSelection.current === selectedId) return;
     shownSelection.current = selectedId;
-    setOverviewOpen(false);
-    setBoardOpen(false);
-    setPullsOpen(false);
-    setBackgroundOpen(false);
+    setView(null);
   }, [selectedId]);
 
   const selectByOffset = useCallback((offset: number) => {
@@ -539,10 +509,7 @@ export function App() {
     () =>
       window.api.on('pulls:focus', (key) => {
         setOverlay(null);
-        setOverviewOpen(false);
-        setBoardOpen(false);
-        setBackgroundOpen(false);
-        setPullsOpen(true);
+        setView('pulls');
         setPullsFocus({ key });
       }),
     [],
@@ -552,10 +519,7 @@ export function App() {
     () =>
       window.api.on('background:focus', (id) => {
         setOverlay(null);
-        setOverviewOpen(false);
-        setBoardOpen(false);
-        setPullsOpen(false);
-        setBackgroundOpen(true);
+        setView('background');
         setBackgroundFocus({ id });
       }),
     [],
@@ -582,6 +546,16 @@ export function App() {
     }
   }, []);
 
+  /** One screen at a time in place of the terminal; its own shortcut closes it again. */
+  const toggleView = useCallback(
+    (next: MainView) => {
+      setOverlay(null);
+      if (viewRef.current === next) closeView();
+      else setView(next);
+    },
+    [closeView],
+  );
+
   const runAction = useCallback(
     /** `fromKey`: pressed as a shortcut, not picked from a button or the palette. */
     (action: ShortcutAction, fromKey = false) => {
@@ -599,46 +573,16 @@ export function App() {
         },
         focusTerminal: () => {
           setOverlay(null);
-          setOverviewOpen(false);
-          setBoardOpen(false);
-          setPullsOpen(false);
-          setBackgroundOpen(false);
+          setView(null);
           requestAnimationFrame(() => focusTerminal(true));
         },
         palette: () => setOverlay((o) => (o === 'palette' ? null : 'palette')),
         quickOpen: () => session && setOverlay((o) => (o === 'quickOpen' ? null : 'quickOpen')),
-        overview: () => {
-          setOverlay(null);
-          setBoardOpen(false);
-          setPullsOpen(false);
-          setBackgroundOpen(false);
-          if (overviewOpenRef.current) closeOverview();
-          else setOverviewOpen(true);
-        },
-        board: () => {
-          setOverlay(null);
-          setOverviewOpen(false);
-          setPullsOpen(false);
-          setBackgroundOpen(false);
-          if (boardOpenRef.current) closeBoard();
-          else setBoardOpen(true);
-        },
-        pulls: () => {
-          setOverlay(null);
-          setOverviewOpen(false);
-          setBoardOpen(false);
-          setBackgroundOpen(false);
-          if (pullsOpenRef.current) closePulls();
-          else setPullsOpen(true);
-        },
-        background: () => {
-          setOverlay(null);
-          setOverviewOpen(false);
-          setBoardOpen(false);
-          setPullsOpen(false);
-          if (backgroundOpenRef.current) closeBackground();
-          else setBackgroundOpen(true);
-        },
+        overview: () => toggleView('overview'),
+        board: () => toggleView('board'),
+        pulls: () => toggleView('pulls'),
+        background: () => toggleView('background'),
+        usage: () => toggleView('usage'),
         toggleChanges: () => togglePanel('changes'),
         toggleFiles: () => togglePanel('files'),
         search: () => togglePanel('search'),
@@ -672,10 +616,7 @@ export function App() {
       mayDiscardEdits,
       openPrompt,
       editGroup,
-      closeOverview,
-      closeBoard,
-      closePulls,
-      closeBackground,
+      toggleView,
     ],
   );
 
@@ -702,8 +643,7 @@ export function App() {
         openOverlay: setOverlay,
         openNewTask: () => {
           setOverlay(null);
-          setOverviewOpen(false);
-          setBoardOpen(true);
+          setView('board');
           setBoardNewCard((n) => n + 1);
         },
         openPreview: setPreviewUrl,
@@ -809,26 +749,21 @@ export function App() {
         marked={liveMarked}
         onMarkedChange={setMarked}
         onSendPrompt={(ids) => openPrompt(undefined, {}, ids)}
-        onOverview={() => runAction('overview')}
-        overviewOpen={overviewOpen}
-        onBoard={() => runAction('board')}
-        boardOpen={boardOpen}
-        onPulls={() => runAction('pulls')}
-        pullsOpen={pullsOpen}
-        onBackground={() => runAction('background')}
-        backgroundOpen={backgroundOpen}
+        view={view}
+        onView={runAction}
       />
       <main className="main">
-        {overviewOpen && <Overview onOpen={openFromOverview} onClose={closeOverview} />}
+        {overviewOpen && <Overview onOpen={openFromView} onClose={closeView} />}
         {pullsOpen && (
           <PullRequests
-            onClose={closePulls}
+            onClose={closeView}
             focusKey={pullsFocus?.key ?? null}
             onFix={fixPipeline}
           />
         )}
+        {usageOpen && <UsageView onClose={closeView} onOpen={openFromView} />}
         {backgroundOpen && (
-          <BackgroundCommands onClose={closeBackground} focusId={backgroundFocus?.id ?? null} />
+          <BackgroundCommands onClose={closeView} focusId={backgroundFocus?.id ?? null} />
         )}
         {previewUrl && selected && (
           <PreviewPanel
@@ -836,9 +771,7 @@ export function App() {
             url={previewUrl}
             ports={metrics[selected.id]?.ports ?? []}
             sessionId={selected.id}
-            covered={Boolean(
-              overlay || closing || overviewOpen || boardOpen || pullsOpen || backgroundOpen,
-            )}
+            covered={Boolean(overlay || closing || view)}
             onClose={() => setPreviewUrl(null)}
             onShot={(file, note) =>
               openPrompt(
@@ -854,8 +787,8 @@ export function App() {
         )}
         {boardOpen && (
           <TaskBoard
-            onOpen={openFromBoard}
-            onClose={closeBoard}
+            onOpen={openFromView}
+            onClose={closeView}
             onCloseSession={requestClose}
             newCardRequest={boardNewCard}
           />
@@ -877,10 +810,7 @@ export function App() {
             onToggleAux={() => runAction('toggleAux')}
             onOpen={setOverlay}
             onOpenPort={(port) => {
-              setOverviewOpen(false);
-              setBoardOpen(false);
-              setPullsOpen(false);
-              setBackgroundOpen(false);
+              setView(null);
               setPreviewUrl(`http://localhost:${port}`);
             }}
             onRunSonar={() => runSonar(selected.id)}
