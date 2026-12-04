@@ -59,17 +59,19 @@ import { factoryPrompts } from '@shared/prompts';
 import { REVIEW_PROMPT_ID } from '@shared/reviewer';
 import { errorText, translate, UserError, type MessageKey, type MessageParams } from '@shared/i18n';
 import { STATUS_DETAIL, type Session, type SessionGroup } from '@shared/session';
-import { expandForSession, registerIpc, snapshotOf, type IpcContext } from './ipc';
+import { registerIpc, snapshotOf, type IpcContext } from './ipc';
+import { expandForSession } from './expandForSession';
 import { showNotice, showNotification } from './notifications';
 import { startFallback } from './fallback';
 import { startPullWatch } from './pullWatch';
 import { applicationIcon, createMainWindow, saveWindowState } from './window';
 import { registerAppImage } from './linuxDesktop';
-import { TEST_SHELL, testAuxShell, testShell } from './testShell';
+import { TEST_SHELL, testAgents, testAuxShell, testShell } from './testShell';
 import { installCli, writeDiscovery } from '@core/control/cliInstall';
 import { ControlServer } from '@core/control/ControlServer';
 import { ControlService } from '@core/control/ControlService';
 import { rememberFolder } from '@core/store/recentFolders';
+import { startUsage } from './usage';
 
 function resourcesPath(...parts: string[]): string {
   return app.isPackaged
@@ -445,20 +447,7 @@ export async function startApp(): Promise<void> {
 
   let agentsCache: Promise<AgentAvailability[]> | null = null;
   const detectAgents = (refresh: boolean): Promise<AgentAvailability[]> => {
-    if (TEST_SHELL) {
-      return Promise.resolve(
-        Object.values(PROFILES).map((profile) => ({
-          profile: profile.id,
-          displayName: profile.displayName,
-          executable: profile.executable,
-          status: 'ok' as const,
-          usable: true,
-          minVersion: profile.minVersion,
-          lastTestedVersion: profile.lastTestedVersion,
-          installCommand: profile.installCommand,
-        })),
-      );
-    }
+    if (TEST_SHELL) return Promise.resolve(testAgents());
     if (refresh || !agentsCache) {
       agentsCache = Promise.all(Object.values(PROFILES).map((profile) => detectAgent(profile)));
     }
@@ -493,6 +482,8 @@ export async function startApp(): Promise<void> {
     describeError: (err) => errorText(data.prefs.language, err),
   });
   tasks.on('changed', (repo) => send('tasks:changed', repo));
+
+  const usage = startUsage(manager, hookServer, tasks, userData);
 
   // What goes to the reviewer and what comes back is files in a folder of the app, outside the
   // repositories (ADR 0023). The tests keep theirs apart.
@@ -657,6 +648,7 @@ export async function startApp(): Promise<void> {
     pulls,
     guard,
     background,
+    usage,
     review,
     preview,
     shotsDir: path.join(userData, 'shots'),
@@ -773,6 +765,7 @@ export async function startApp(): Promise<void> {
     reviewer.dispose();
     flows.dispose();
     tasks.dispose();
+    usage.dispose();
     pulls.dispose();
     checks.dispose();
     // Every background command ends with the app: no proxy is left holding a port.

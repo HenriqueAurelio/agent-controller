@@ -1,6 +1,7 @@
 // The arguments of the channels, as they come from the renderer: checked here, never trusted.
 import { SEARCH_TEXT_LIMIT, type SearchQuery } from '@shared/search';
 import type { PreviewBounds } from '@shared/preview';
+import { USAGE_PERIODS, type UsagePeriod } from '@shared/usage';
 import { AGENT_COMMAND_LIMIT, sanitizeAgentCommand } from '@shared/agents';
 import {
   ATTEMPTS_MAX,
@@ -228,6 +229,13 @@ export const groupUpdate = (value: unknown): GroupUpdate => {
     ...(v.collapsed !== undefined && { collapsed: v.collapsed === true }),
     ...(v.sessionIds !== undefined && { sessionIds: ids(v.sessionIds) }),
   };
+};
+
+export const usagePeriod = (value: unknown): UsagePeriod => {
+  if (!USAGE_PERIODS.includes(value as UsagePeriod)) {
+    throw new UserError('error.invalidArgument', { name: { key: 'arg.period' } });
+  }
+  return value as UsagePeriod;
 };
 
 export const condition = (value: unknown): QueueCondition => {

@@ -11,16 +11,15 @@ import type { ReviewerService } from '@core/handoff/ReviewerService';
 import type { OverlapService } from '@core/git/OverlapService';
 import type { PromptQueue } from '@core/prompts/PromptQueue';
 import type { TailFeed } from '@core/sessions/TailFeed';
-import { currentBranch } from '@core/git/GitService';
 import type { PullWatcher } from '@core/forges/PullWatcher';
 import type { PullGuard } from '@core/forges/PullGuard';
 import type { BackgroundService } from '@core/background/BackgroundService';
+import type { UsageLedger } from '@core/usage/UsageLedger';
 import type { ReviewStore } from '@core/review/ReviewStore';
 import type { SonarService } from '@core/sonar/SonarService';
 import type { SonarConfigStore } from '@core/sonar/SonarConfigStore';
 import type { SonarTokens } from './sonarTokens';
 import { type Preview } from './preview';
-import { expandPrompt, promptVariables } from '@core/prompts/expand';
 import type { SessionManager } from '@core/sessions/SessionManager';
 import type { AppData } from '@core/store/appStore';
 import type { CodeThemeStore } from '@core/store/codeThemeStore';
@@ -46,7 +45,6 @@ import {
   PROMPT_TEXT_LIMIT,
   QUEUE_LIMIT,
   SEND_TARGETS_LIMIT,
-  SEND_TEXT_LIMIT,
   type PromptValues,
   type SendOutcome,
 } from '@shared/prompts';
@@ -61,6 +59,8 @@ import { registerPullsIpc } from './ipc/pulls';
 import { registerReviewIpc } from './ipc/review';
 import { registerTasksIpc } from './ipc/tasks';
 import { registerToolsIpc } from './ipc/tools';
+import { expandForSession } from './expandForSession';
+import { registerUsageIpc } from './ipc/usage';
 import { registerWorktreesIpc, worktreesFolder } from './ipc/worktrees';
 import type { Handler, IpcKit } from './ipc/kit';
 import {
@@ -90,6 +90,7 @@ export interface IpcContext {
   pulls: PullWatcher;
   guard: PullGuard;
   background: BackgroundService;
+  usage: UsageLedger;
   review: ReviewStore;
   preview: Preview;
   /** Where the marked-up screenshots for the agents are kept. */
@@ -118,42 +119,6 @@ export interface IpcContext {
   getWindow(): BrowserWindow | null;
   savePrefs(prefs: Preferences): void;
   setUnsaved(file: string | null): void;
-}
-
-/**
- * A prompt as it reaches one session: its name, folder and branch, and what the user gave. Filled
- * in at the moment it goes, so a prompt that waited in a queue names the branch of then.
- */
-export async function expandForSession(
-  manager: SessionManager,
-  sessionId: string,
-  text: string,
-  values: PromptValues,
-): Promise<string> {
-  const s = manager.get(sessionId);
-  if (!s) throw new UserError('error.session.notFound');
-  const branch = promptVariables(text).includes('branch')
-    ? ((await currentBranch(s.cwd).catch(() => null)) ?? '')
-    : '';
-  const expanded = expandPrompt(
-    text,
-    {
-      session: s.name,
-      folder: s.cwd,
-      branch,
-      file: values.file,
-      selection: values.selection,
-      problems: values.problems,
-      pr: values.pr,
-      pipeline: values.pipeline,
-      review: values.review,
-    },
-    values.answers,
-  );
-  if (expanded.length > SEND_TEXT_LIMIT) {
-    throw new UserError('error.prompt.tooLarge', { limit: SEND_TEXT_LIMIT });
-  }
-  return expanded;
 }
 
 export function snapshotOf(manager: SessionManager): SessionsSnapshot {
@@ -507,4 +472,5 @@ export function registerIpc(context: IpcContext): void {
   registerTasksIpc(kit);
   registerReviewIpc(kit);
   registerToolsIpc(kit);
+  registerUsageIpc(kit);
 }

@@ -28,6 +28,7 @@ O que não muda: cada agente roda no terminal dele, do jeito de sempre; o app n�
 |---|---|
 | Sessões | Claude Code e Codex em terminais reais, grupos por repositório, comando próprio por sessão (aliases e funções do seu shell), pastas recentes e favoritas, arrastar pasta para abrir; painel geral com todas as sessões numa grade; quadro de tarefas (cartões que viram sessões e andam sozinhos pelas colunas); experimentos "melhor de N" (o mesmo pedido em até 4 cópias, comparadas e escolhidas); revisor automático (uma segunda sessão lê cada turno e devolve observações); fluxos entre sessões (regras "quando A terminar, mandar isto para B", com aprovação e limite de voltas) |
 | Estado e avisos | Estado de cada sessão pelos sinais do próprio agente, notificação do sistema, contador de "aguardando" no título da janela, pedidos de permissão respondidos pela barra lateral ou pela notificação |
+| Gastos | Tela de gastos de tokens: custo estimado e tokens por sessão (inclusive as fechadas), por tarefa, por modelo, por parte do trabalho (terminal, editar, ler, subagentes…) e por dia |
 | Isolamento | Cópia isolada por sessão (git worktree), com comando de preparo e limpeza; aviso quando sessões em cópias diferentes mudam o mesmo arquivo, com "provável conflito" quando as linhas se cruzam |
 | Verificações | Lint, typecheck e testes ao fim de cada turno, com ✓/✗ na sessão e "mandar o erro ao agente"; aba **Problemas** com cada erro numa linha (arquivo, linha, mensagem), que abre o arquivo na linha e manda ao agente só os que você marcar |
 | Prompts | Prompts guardados com variáveis, enviados a uma ou várias sessões, com espera pelo fim do turno; fila de prompts por sessão, um a cada fim de turno |
@@ -171,8 +172,25 @@ Ao lado do agente, na lista, aparece quanto do contexto a conversa já ocupa (`3
 
 - **De onde vem:** do arquivo em que o próprio agente grava a conversa (`~/.claude/projects/…` no Claude Code, `~/.codex/sessions/…` no Codex). O app lê só o que foi acrescentado, depois de cada aviso do agente e a cada 5 s enquanto ele trabalha.
 - **Quando não aparece:** antes da primeira resposta, quando o app não conhece a janela de contexto do modelo, e no Codex sem os hooks confiados e antes do primeiro turno terminar.
-- **Custo em dinheiro não aparece.** O Claude Code não grava o custo no arquivo, e a conta da maioria é por assinatura.
+- **Custo em dinheiro não aparece aqui:** ele fica na tela de [gastos de tokens](#gastos-de-tokens), como estimativa.
 - Iniciar o agente de novo recomeça os números, mesmo quando retoma a conversa: eles voltam com o próximo aviso do agente.
+
+### Gastos de tokens
+
+Quanto cada sessão gastou, e em quê. Abra com `Ctrl+Shift+Y`, com o botão **$** no topo da barra lateral ou pela paleta; a tela ocupa o lugar do terminal, como o quadro de tarefas.
+
+- **No topo:** custo estimado, tokens (e quantos são de saída), a parte lida do cache, quantos pedidos foram feitos ao modelo e, se houver sessão do Codex, quanto do limite do plano já foi usado.
+- **Por dia:** uma coluna por dia do período, com o detalhe ao passar o mouse.
+- **Por sessão**, do que mais gastou ao que menos, com o grupo e os modelos de cada uma. Clicar numa sessão aberta abre a sessão.
+- **Por parte do trabalho:** o que cada pedido ao modelo foi fazer, pelas ferramentas que chamou: comandos no terminal, editar, ler, buscar no código, web, subagentes, ferramentas MCP, planejar, ou só responder e pensar. Um pedido que chamou várias ferramentas é dividido entre elas. Tudo o que um subagente do Claude Code fez conta como "subagentes".
+- **Por modelo** e **por tarefa** (as sessões que vieram de um cartão do [quadro de tarefas](#quadro-de-tarefas)).
+- **Período:** hoje, 7 dias, 30 dias ou tudo. **Custo** ou **Tokens** escolhe o que ordena as listas e o tamanho das barras. A tela se atualiza sozinha a cada 30 s enquanto está aberta.
+
+De onde vêm os números e o que eles querem dizer:
+
+- **Dos arquivos de conversa dos agentes**, os mesmos do contexto acima. O app guarda só o caminho deles (`usage.json`, na pasta de dados do app) e lê cada arquivo de novo só a partir de onde parou. Uma sessão aberta antes desta versão é achada pelo id da conversa em `~/.claude/projects` (e nas pastas `~/.claude-*` de outras contas) ou em `~/.codex/sessions`.
+- **Sessões fechadas continuam no relatório**, marcadas como "fechada", enquanto o arquivo do agente existir. **Esquecer as sessões fechadas** as tira do relatório sem apagar nada dos agentes.
+- **O custo é estimado** pelos preços da API da Anthropic (novembro de 2026), contando à parte a escrita e a leitura do cache. Na assinatura os tokens não são cobrados um a um: o valor mostra quanto o mesmo uso custaria na API. Os modelos do Codex não têm preço no app: entram nos tokens, aparecem como "sem preço" e ficam fora do custo.
 
 ### Painel geral
 
@@ -574,6 +592,7 @@ As sessões, as verificações de cada pasta e os temas importados não vão no 
 | `Ctrl+Shift+B` | Abrir ou fechar o quadro de tarefas |
 | `Ctrl+Shift+U` | Abrir ou fechar os pull requests |
 | `Ctrl+Shift+K` | Abrir ou fechar os comandos em segundo plano |
+| `Ctrl+Shift+Y` | Abrir ou fechar os gastos de tokens |
 | `Ctrl+,` | Preferências |
 | sem atalho de fábrica | Próxima sessão aguardando você; fechar a sessão atual; novo grupo de sessões |
 | `Ctrl+clique` | Num caminho (`arquivo:linha`) ou endereço, no terminal e na saída das verificações: abre o arquivo na linha, ou o navegador (fixo) |
