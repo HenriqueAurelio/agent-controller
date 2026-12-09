@@ -1,27 +1,7 @@
 // Where the command-line tools of the services (gh, glab) are, even when the PATH is old.
-import { execFile } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-
-/** The PATH as Windows keeps it now: the machine's, then the user's. */
-const REG_KEYS = [
-  'HKLM\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Environment',
-  'HKCU\\Environment',
-];
-/** How long a tool that was found nowhere stays not found before the registry is read again. */
-const MISS_MS = 30_000;
-
-/** The value of `Path` in what `reg query <key> /v Path` printed. */
-export function parseRegPath(output: string): string {
-  const match = /^\s*Path\s+REG_(?:EXPAND_)?SZ\s+(.*?)\s*$/im.exec(output);
-  return match?.[1] ?? '';
-}
-
-/** `%USERPROFILE%\bin` with the variables of `env`; an unknown one stays as written. */
-export function expandWindowsVars(value: string, env: NodeJS.ProcessEnv): string {
-  const byName = new Map(Object.entries(env).map(([k, v]) => [k.toLowerCase(), v]));
-  return value.replace(/%([^%]+)%/g, (all, name: string) => byName.get(name.toLowerCase()) ?? all);
-}
+import { readRegistryPath } from '../env/windowsPath';
 
 /** The file of `name` in the folders of a Windows `path` (split by `;`), trying each extension. */
 export function findOnPath(
@@ -40,16 +20,8 @@ export function findOnPath(
   return null;
 }
 
-function readRegPath(key: string): Promise<string> {
-  return new Promise((resolve) => {
-    execFile(
-      'reg',
-      ['query', key, '/v', 'Path'],
-      { windowsHide: true, timeout: 5000 },
-      (error, stdout) => resolve(error ? '' : parseRegPath(stdout)),
-    );
-  });
-}
+/** How long a tool that was found nowhere stays not found before the registry is read again. */
+const MISS_MS = 30_000;
 
 const found = new Map<string, string>();
 const missedAt = new Map<string, number>();
@@ -69,10 +41,7 @@ export async function resolveCli(name: string, env = process.env): Promise<strin
     .filter((ext) => /^\.(exe|cmd|bat|com)$/i.test(ext));
   if (findOnPath(name, env.Path ?? env.PATH ?? '', extensions)) return name;
   if (Date.now() - (missedAt.get(name) ?? -Infinity) < MISS_MS) return name;
-  const fresh = (await Promise.all(REG_KEYS.map(readRegPath)))
-    .filter(Boolean)
-    .map((path) => expandWindowsVars(path, env))
-    .join(';');
+  const fresh = await readRegistryPath(env);
   const file = findOnPath(name, fresh, extensions);
   if (!file) {
     missedAt.set(name, Date.now());

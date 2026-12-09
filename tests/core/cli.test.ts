@@ -1,6 +1,7 @@
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { expandWindowsVars, findOnPath, parseRegPath, resolveCli } from '../../src/core/forges/cli';
+import { expandWindowsVars, parseRegPath } from '../../src/core/env/windowsPath';
+import { findOnPath, resolveCli } from '../../src/core/forges/cli';
 
 describe('the PATH Windows keeps now', () => {
   it('reads the value out of what reg query printed', () => {

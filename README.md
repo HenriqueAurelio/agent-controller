@@ -54,6 +54,15 @@ A `v0.1.0` existe como release em rascunho, com os três instaladores, e ainda f
 | [Claude Code](https://docs.claude.com/claude-code) e/ou [Codex CLI](https://developers.openai.com/codex/cli) | São os agentes que o app abre. Precisam estar instalados, no `PATH` e logados | `claude --version`, `codex --version` |
 | [git](https://git-scm.com) 2.15 ou mais novo | Só para o painel "Ver mudanças" | `git --version` |
 
+### O ambiente das sessões
+
+Os agentes, o terminal auxiliar, as verificações e o git rodam com as mesmas variáveis do terminal que você abriria agora, inclusive o `PATH` do nvm, sdkman, bun, go, pyenv e o que mais o seu perfil configura:
+
+- **Linux, aberto pelo menu:** ao abrir, o app pergunta uma vez ao seu shell (`$SHELL -i`, que lê o `.bashrc` ou o `.zshrc`) quais são as variáveis. Aberto pelo terminal, ele já tem as desse terminal e não pergunta.
+- **Windows:** ao abrir, o app lê o `PATH` atual do Windows e pergunta ao PowerShell, com o seu perfil, quais são as variáveis.
+
+Se o perfil demorar mais de 10 segundos ou falhar, o app abre com o ambiente que já tinha. O ambiente é lido de novo quando a janela de nova sessão procura os agentes e um deles não foi encontrado (no máximo a cada 30 segundos): um agente instalado com o app aberto aparece sem reiniciar. Uma variável que você mudou no perfil depois disso só vale ao reabrir o app. O que muda por pasta (direnv, mise, `.nvmrc` trocado ao entrar na pasta) fica de fora; para isso, use um [comando do agente](#comando-do-agente).
+
 Versões de agente testadas: **Claude Code 2.1.296** e **Codex CLI 0.158.0**, as duas no Windows 10. Com uma versão mais nova o app funciona e avisa que ela ainda não foi testada; com uma mais antiga que a mínima (Claude Code 2.1.0, Codex 0.158.0), avisa que os avisos podem falhar.
 
 ## Instalação
@@ -135,7 +144,7 @@ A decisão está na [ADR 0030](adr/0030-sessao-retoma-a-conversa.md).
 
 ### Comando do agente
 
-Quem usa o mesmo agente de mais de um jeito costuma ter aliases ou funções no perfil do shell: `claude-work` e `claude-personal`, por exemplo, uma conta em cada um. O app abre o executável do agente direto, sem shell, e por isso não os enxerga. Para usá-los, diga qual comando a sessão roda:
+Quem usa o mesmo agente de mais de um jeito costuma ter aliases ou funções no perfil do shell: `claude-work` e `claude-personal`, por exemplo, uma conta em cada um. O app abre o executável do agente direto, sem shell (com as variáveis do seu shell, veja [O ambiente das sessões](#o-ambiente-das-sessões)), e por isso não enxerga aliases e funções. Para usá-los, diga qual comando a sessão roda:
 
 - **Em uma sessão:** o campo **Comando** de **Nova sessão**. O comando fica guardado com a sessão, aparece no topo dela ao lado do nome do agente, e **Duplicar** o leva junto. Os comandos que outras sessões do mesmo agente já usam são sugeridos no campo.
 - **Em todas as sessões de um agente:** **Preferências → Agentes**, um comando para o Claude Code e outro para o Codex. Vale para as sessões que não têm um comando só delas, inclusive as que já existem, a partir da próxima vez que forem iniciadas.
