@@ -4,11 +4,9 @@ import path from 'node:path';
 import { app, dialog, type BrowserWindow } from 'electron';
 import {
   buildLaunchCommand,
-  detectAgent,
   findOnPath,
   getProfile,
   interactiveShell,
-  PROFILES,
   shellCommandLine,
   wrapInShell,
 } from '@core/agents';
@@ -53,7 +51,6 @@ import {
   reportGpuFailure,
   type GpuMode,
 } from '@core/store/gpuGuard';
-import type { AgentAvailability } from '@shared/agents';
 import { summarizeRun } from '@shared/checks';
 import { factoryPrompts } from '@shared/prompts';
 import { REVIEW_PROMPT_ID } from '@shared/reviewer';
@@ -66,7 +63,8 @@ import { startFallback } from './fallback';
 import { startPullWatch } from './pullWatch';
 import { applicationIcon, createMainWindow, saveWindowState } from './window';
 import { registerAppImage } from './linuxDesktop';
-import { TEST_SHELL, testAgents, testAuxShell, testShell } from './testShell';
+import { TEST_SHELL, testAuxShell, testShell } from './testShell';
+import { agentDetector, UserEnvironment } from './userEnv';
 import { installCli, writeDiscovery } from '@core/control/cliInstall';
 import { ControlServer } from '@core/control/ControlServer';
 import { ControlService } from '@core/control/ControlService';
@@ -106,7 +104,9 @@ export async function startApp(): Promise<void> {
   if (gpuMode === 'fast') app.commandLine.appendSwitch('in-process-gpu');
   else app.disableHardwareAcceleration();
 
-  await app.whenReady();
+  // Before any agent or tool starts: opened from the menu, the app lacks what `.bashrc` sets.
+  const userEnv = new UserEnvironment(TEST_SHELL);
+  await Promise.all([app.whenReady(), userEnv.ready]);
 
   const userData = app.getPath('userData');
   const store = createAppStore(userData);
@@ -445,14 +445,7 @@ export async function startApp(): Promise<void> {
     queue.onTransition(session.id, session.status, previous, session.running);
   });
 
-  let agentsCache: Promise<AgentAvailability[]> | null = null;
-  const detectAgents = (refresh: boolean): Promise<AgentAvailability[]> => {
-    if (TEST_SHELL) return Promise.resolve(testAgents());
-    if (refresh || !agentsCache) {
-      agentsCache = Promise.all(Object.values(PROFILES).map((profile) => detectAgent(profile)));
-    }
-    return agentsCache;
-  };
+  const detectAgents = agentDetector(userEnv, TEST_SHELL);
 
   const experiments = new ExperimentService({
     manager,
