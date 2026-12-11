@@ -42,11 +42,11 @@ jobs:
       matrix:
         os: [windows-latest, ubuntu-latest]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.tag }}
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -85,7 +85,7 @@ jobs:
           AGENT_CONTROLLER_EXE: ${{ github.workspace }}/dist/linux-unpacked/aurelium
 
       - name: Guardar somente os instaladores
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: instaladores-${{ runner.os }}
           if-no-files-found: error
@@ -109,7 +109,7 @@ jobs:
           gh api --silent --method PUT "repos/${GITHUB_REPOSITORY}/pages" -f build_type=workflow || \
             gh api --method POST "repos/${GITHUB_REPOSITORY}/pages" -f build_type=workflow
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with:
           pattern: instaladores-*
           merge-multiple: true
@@ -141,12 +141,12 @@ jobs:
           </ul></main></html>`)
           NODE
 
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: site
 
       - id: deploy
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
 
   despublicar:
     if: inputs.acao == 'despublicar'

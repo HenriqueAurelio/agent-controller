@@ -21,9 +21,9 @@ jobs:
       matrix:
         os: [windows-latest, ubuntu-latest]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -86,7 +86,7 @@ jobs:
         env:
           AGENT_CONTROLLER_EXE: ${{ github.workspace }}/dist/linux-unpacked/aurelium
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: agent-controller-${{ runner.os }}
           if-no-files-found: error
@@ -95,7 +95,7 @@ jobs:
             dist/*.AppImage
             dist/*.deb
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: reports-${{ runner.os }}
@@ -109,6 +109,6 @@ jobs:
     name: core tests in Docker
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: docker build --target core -t agent-controller-core .
       - run: docker run --rm agent-controller-core
