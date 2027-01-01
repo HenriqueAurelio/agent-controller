@@ -20,11 +20,8 @@ export function PullRow({
   guard,
   onGuard,
   onReview,
-  sonar,
 }: {
   pull: PullRequestView;
-  /** What Sonar said of the head commit, when the app analysed it. */
-  sonar: PullSonar | undefined;
   now: number;
   focused: boolean;
   fixing: boolean;
@@ -77,16 +74,6 @@ export function PullRow({
         )}
         {pull.reviewRequested && (
           <span className="pull-tag review-me">{t('pulls.reviewRequested')}</span>
-        )}
-        {sonar && (
-          <span
-            className={`pull-tag sonar-${sonar.status}`}
-            data-testid="pull-sonar"
-            data-status={sonar.status}
-            title={t('pulls.sonar.hint', { name: sonar.session })}
-          >
-            {t(`pulls.sonar.${sonar.status}`)}
-          </span>
         )}
         <span className="spacer" />
         <button

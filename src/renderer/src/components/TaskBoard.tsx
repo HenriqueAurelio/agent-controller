@@ -403,7 +403,7 @@ export function TaskBoard({ onOpen, onClose, onCloseSession, newCardRequest }: P
       </header>
       {selected.length > 1 && (
         <p className="muted board-note" data-testid="board-usage">
-          {t('experiment.usage', { count: selected.length })}{' '}
+          {t('board.usageNote', { count: selected.length })}{' '}
           {t('board.startLimit', { max: TASK_START_MAX })}
         </p>
       )}

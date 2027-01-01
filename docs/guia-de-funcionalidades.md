@@ -153,16 +153,6 @@ arraste cartões em A fazer/Feito para ordenar ou mudar sua situação. Marcar c
 sessão e a cópia como no fechamento normal. Quando uma branch entra na base, o cartão também é
 reconhecido como concluído.
 
-### Experimentos (melhor de N)
-
-Use **Novo experimento (melhor de N)** no cabeçalho da lista ou na paleta para executar o mesmo
-pedido de uma a quatro vezes. Escolha a pasta git, a base, o texto e um agente/comando para cada
-tentativa. O app cria um grupo, worktrees e branches próprias (`ac/<nome>-1`, etc.) e envia o
-pedido assim que cada agente fica pronto.
-
-O botão **⇄** do grupo abre a comparação: estado, verificações, arquivos, linhas adicionadas e
-removidas e tempo de cada tentativa, além de diffs lado a lado por arquivo. **Ficar com esta**
-fecha as demais e tenta remover suas cópias; branches são preservadas para você administrar.
 
 ### Revisor automático e fluxos
 

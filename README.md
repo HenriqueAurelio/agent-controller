@@ -12,13 +12,14 @@ Para gerar, instalar e testar uma versão local empacotada no Windows ou Linux, 
 
 ## A ideia do projeto
 
-Quem trabalha com agentes de código hoje vive entre muitas janelas: um terminal por agente, o editor para revisar, o git para desfazer, e o próprio caderno para lembrar quem está fazendo o quê. O Aurelium quer ser **o lugar único do dev que trabalha com agentes**:
+Quem trabalha com agentes de código vive entre muitas janelas e contas. O Aurelium é um **orquestrador de agentes**: um lugar leve que responde a quatro perguntas.
 
-- **Centralizador.** Todos os agentes, de todos os projetos, numa janela, com o estado de cada um à vista e um aviso quando algum precisa de você.
-- **Orquestrador.** O app não só mostra os agentes: ele coordena o trabalho entre eles. Ele isola cada um numa cópia do repositório, roda as verificações quando um turno termina, manda prompts a várias sessões, e cada vez mais passa o trabalho de uma sessão para outra (implementar → revisar → corrigir).
-- **IDE leve, feita para revisar.** O que o agente escreveu é lido, corrigido e devolvido a ele sem sair do app: diff editável, árvore de arquivos, git, realce do VS Code e terminal ao lado. Ele não quer substituir o VS Code ou o Zed para escrever código à mão: quer cobrir o ciclo "o agente fez, eu confiro, eu peço ajuste".
+- **Quem está trabalhando?** Todos os agentes, de todos os projetos, numa lista, com o estado de cada um.
+- **Quem precisa de mim?** Um aviso quando um agente termina ou pede permissão, respondido ali mesmo.
+- **O que mudou?** O diff de cada sessão, com comentários que voltam ao agente, commit e PR.
+- **Quanto ainda tenho?** O uso de cada conta de cada provedor.
 
-O que não muda: cada agente roda no terminal dele, do jeito de sempre; o app não mexe na configuração deles; e tudo o que o app escreve no agente sai de um pedido seu ou de uma regra que você criou.
+Ele **não é uma IDE**: para escrever código à mão, use o seu editor. Cada agente roda no terminal dele, do jeito de sempre; o app não mexe na configuração deles; e tudo o que o app escreve no agente sai de um pedido seu ou de uma regra que você criou. O porquê está na [ADR 0036](adr/0036-orquestrador-nao-ide.md).
 
 ## Estado atual
 
@@ -26,7 +27,7 @@ O que não muda: cada agente roda no terminal dele, do jeito de sempre; o app n�
 
 | Área | O que já existe |
 |---|---|
-| Sessões | Claude Code e Codex em terminais reais, grupos por repositório, comando próprio por sessão (aliases e funções do seu shell), pastas recentes e favoritas, arrastar pasta para abrir; painel geral com todas as sessões numa grade; quadro de tarefas (cartões que viram sessões e andam sozinhos pelas colunas); experimentos "melhor de N" (o mesmo pedido em até 4 cópias, comparadas e escolhidas); revisor automático (uma segunda sessão lê cada turno e devolve observações); fluxos entre sessões (regras "quando A terminar, mandar isto para B", com aprovação e limite de voltas) |
+| Sessões | Claude Code e Codex em terminais reais, grupos por repositório, comando próprio por sessão (aliases e funções do seu shell), pastas recentes e favoritas, arrastar pasta para abrir; painel geral com todas as sessões numa grade; quadro de tarefas (cartões que viram sessões e andam sozinhos pelas colunas); revisor automático (uma segunda sessão lê cada turno e devolve observações); fluxos entre sessões (regras "quando A terminar, mandar isto para B", com aprovação e limite de voltas) |
 | Estado e avisos | Estado de cada sessão pelos sinais do próprio agente, notificação do sistema, contador de "aguardando" no título da janela, pedidos de permissão respondidos pela barra lateral ou pela notificação |
 | Gastos | Tela de gastos de tokens: custo estimado e tokens por sessão (inclusive as fechadas), por tarefa, por modelo, por parte do trabalho (terminal, editar, ler, subagentes…) e por dia |
 | Isolamento | Cópia isolada por sessão (git worktree), com comando de preparo e limpeza; aviso quando sessões em cópias diferentes mudam o mesmo arquivo, com "provável conflito" quando as linhas se cruzam |
@@ -39,11 +40,7 @@ O que não muda: cada agente roda no terminal dele, do jeito de sempre; o app n�
 | Terminal | Links com `Ctrl+clique` (`arquivo:linha` abre o editor do painel na linha, `http://…` abre o navegador), terminal auxiliar por sessão, layout configurável, atalhos editáveis e uso completo sem mouse |
 | Interface | Português, inglês e espanhol |
 
-**Próximos passos**, já priorizados em [`docs/funcionalidades`](docs/funcionalidades/README.md#segunda-rodada-de-painel-de-agentes-a-orquestrador-e-ide-leve):
-
-- **Leva 1, orquestração:** concluída (a última foi o quadro de tarefas).
-- **Leva 2, IDE:** links `arquivo:linha` no terminal, `Ctrl+P` e o painel de problemas (concluídos), depois busca no projeto, seguir o agente, histórico e autoria do arquivo, tela dividida e multibuffer.
-- **Próximas versões (v0.3 a v0.6):** revisar e devolver sem sair do app, do pedido ao PR, ver o que o agente construiu e supervisionar de longe, na ordem de [`docs/proximas-versoes.md`](docs/proximas-versoes.md). A primeira, comentar no diff, está pronta.
+**Próximos passos**, nesta ordem: contas de cada provedor com o uso à vista, interface mais simples, sessões que continuam com a janela fechada, uso pelo celular e comando por voz. O estado de cada um está em [`docs/proximas-versoes.md`](docs/proximas-versoes.md).
 
 A `v0.1.0` existe como release em rascunho, com os três instaladores, e ainda falta testá-la numa máquina limpa antes de publicar. O que falta está em [`docs/pendencias/primeira-release.md`](docs/pendencias/primeira-release.md).
 
@@ -321,14 +318,6 @@ Para o que fica rodando o dia todo e não é de nenhuma sessão: o proxy do banc
 
 Os detalhes estão em [`docs/v2/comandos-em-segundo-plano`](docs/v2/comandos-em-segundo-plano/README.md).
 
-### Experimentos (melhor de N)
-
-O mesmo pedido, feito por várias tentativas, para ficar com a melhor. Clique em **⑂** no cabeçalho da lista (ou use a paleta, "Novo experimento (melhor de N)"), escolha a pasta (precisa estar em um repositório git), dê um nome, escolha a base e escreva o pedido. Cada linha de **Tentativas** é um agente, com um comando próprio opcional; são de 1 a 4, e o diálogo lembra que "3 tentativas = 3× o uso dos agentes".
-
-O app cria um grupo com o nome do experimento e uma sessão por tentativa (`ac/<nome>-1`, `-2`...), cada uma em uma cópia isolada ([abaixo](#cópia-isolada-git-worktree)), inicia os agentes e manda o pedido a cada um quando ele fica pronto. As verificações da pasta rodam em cada tentativa ao fim do turno, e você pode conversar com qualquer uma delas.
-
-**⇄** no cabeçalho do grupo abre a comparação: uma linha por tentativa, com estado, verificações, arquivos mudados, linhas `+/−` e tempo, sempre contra o mesmo commit de base. Escolha um arquivo para ver o diff dele em cada tentativa, lado a lado (acima de 200 KB, só a tabela). **Ficar com esta** fecha as outras tentativas e remove as cópias delas; uma cópia com mudança sem commit não é removida, e a janela diz quais são. As branches ficam, e você as apaga depois, se quiser. A decisão está na [ADR 0022](adr/0022-experimentos-melhor-de-n.md).
-
 ### Revisor automático
 
 Outra sessão, com o contexto limpo, lê o que cada turno mudou e escreve observações; você escolhe quais devolver ao agente. Clique em **Revisor** no cabeçalho da sessão (a pasta precisa estar em um repositório git, e os [checkpoints](#linha-do-tempo-e-checkpoints) ligados) e escolha quem revisa: uma **sessão nova** (o app a cria na mesma pasta e no mesmo grupo, no modo só leitura do agente) ou uma que já existe, de qualquer agente. O revisor leva um 🔍 na lista.
@@ -381,14 +370,6 @@ A aba **Tudo** do painel (ou "Tudo" na paleta) junta os trechos alterados de tod
 - **Comentar:** comenta as linhas alteradas do trecho, como no editor (veja [Revisar e pedir ajustes](#revisar-e-pedir-ajustes)). Os comentários aparecem logo abaixo do trecho.
 - **Abrir no arquivo** leva ao editor do painel, na linha do trecho, para editar.
 - Segue o **Comparar com** do painel: último commit, início da sessão, base da branch ou um checkpoint. Arquivos binários ou com mais de 20 mil linhas aparecem só com o nome. Lê até 150 arquivos.
-
-### Ir para a definição
-
-No editor do painel, `F12` com o cursor sobre um nome abre o arquivo onde ele é declarado, já na linha. A busca é a mesma do `Ctrl+Shift+F`, atrás de uma declaração (`function`, `class`, `interface`, `type`, `const`, `def`, `fn`, `func`, `struct` e outras, ou um método no começo da linha); vale para TypeScript, JavaScript, Python, Rust, Go e parecidas. Com mais de um lugar, uma lista deixa escolher. É uma busca por texto, não um servidor de linguagem: um nome declarado de um jeito incomum pode não ser achado.
-
-### Histórico do arquivo
-
-**Histórico**, no topo do editor do painel, abre os commits que mexeram no arquivo (até 200, seguindo renomeações), do mais novo ao mais antigo, com autor e data. Clicar num commit mostra o que ele mudou naquele arquivo. No topo, quem mudou por último a linha onde está o cursor, e em qual commit; esse commit já vem escolhido. Uma linha mudada na pasta e ainda sem commit aparece como "ainda sem commit". Fora do git, ou num arquivo novo, o botão não aparece.
 
 ### Buscar no projeto
 
@@ -461,19 +442,6 @@ Daí em diante:
 - **Aviso:** se as verificações de um turno falham numa sessão que você não está olhando, o app avisa ("Verificações falharam: 1 de 2."). Segue a preferência do aviso de "terminou".
 - **Mandar o erro ao agente:** com uma rodada que falhou, o botão cola no prompt do agente o que falhou (o comando e as últimas linhas da saída), numa linha só, com **⏎** onde havia quebra de linha. Ele **não envia**: confira no terminal e aperte **Enter**. Uma linha só porque, no Windows, uma quebra de linha colada no agente pode enviar o texto antes da hora.
 - No máximo duas sessões rodam verificações ao mesmo tempo; as outras esperam a vez.
-
-#### Sonar por grupo
-
-O Sonar (SonarQube ou SonarCloud) entra como mais uma validação. A conexão se configura uma vez no grupo, e cada sessão tem o próprio resultado, porque cada uma pode estar numa branch diferente.
-
-- **Configurar:** o botão **◈** no cabeçalho do grupo (aparece ao passar o mouse). Escolha SonarQube (com o endereço, como `http://localhost:9000`) ou SonarCloud (com a organização), a chave do projeto e o token. **Testar conexão** confere o token e o projeto antes de salvar.
-- **Token:** fica no cofre do sistema (no Windows, o do usuário; no Linux, o chaveiro, como o GNOME Keyring ou o KWallet). Não vai para as preferências, para a exportação nem para o terminal do agente. Sem cofre, o diálogo avisa e o token não é salvo.
-- **Scanner:** o comando que roda a análise, `sonar-scanner` por padrão (instale o [SonarScanner CLI](https://docs.sonarsource.com/sonarqube/latest/analyzing-source-code/scanners/sonarscanner/)); `npx @sonar/scan` também serve. Ele roda na pasta de cada sessão (a cópia isolada, se tiver), no seu shell.
-- **Analisar cada branch à parte:** manda a branch da sessão. É preciso SonarCloud ou uma edição paga do SonarQube; com a Community Edition, desligue.
-- **Quando roda:** **Analisar as sessões agora** (no mesmo diálogo), "Sonar: analisar … agora" na paleta, a etiqueta **Sonar: …** no topo da sessão (clique para de novo) ou, com **Analisar ao fim de cada turno** (desligado por padrão), sozinho. Se o agente volta a trabalhar, a análise daquela sessão é cancelada.
-- **Resultado:** a etiqueta da sessão diz "passou" ou "com problemas" (pelo quality gate), e as issues abertas entram na aba **Problemas**, marcadas "Sonar", junto com as das verificações. O cabeçalho do grupo resume quantas sessões passaram (`✓`) e quantas têm problemas (`✗`).
-- **Antes de abrir o PR** (ligado por padrão): numa cópia isolada, o botão do diálogo de PR vira **Analisar no Sonar e abrir o PR**. O app analisa o commit que vai subir e só faz o push e abre o PR se o quality gate passar. Se reprovar, o PR não é aberto: o diálogo diz quantos problemas há e oferece **Mandar os problemas ao agente** ou **Abrir o PR mesmo assim**. Um resultado vale só para o commit analisado: depois de um commit novo, o Sonar roda de novo. Mudanças sem commit entram na análise, mas não no push, e o diálogo avisa.
-- **Na lista de PRs:** o PR cujo último commit o app analisou mostra **Sonar ✓** ou **Sonar ✗**.
 
 #### Aba Problemas
 
@@ -569,7 +537,6 @@ Este README descreve o app em português; em inglês, os nomes dos botões e men
 Em **Preferências → Editor**:
 
 - **Com o app escuro** e **Com o app claro**: o tema de cores do código em cada tema do app, com uma prévia ao lado. Vêm 33 temas do VS Code (Dark+, Light+, Monokai, One Dark Pro, Dracula, GitHub, Solarized, Nord, Tokyo Night, Catppuccin e outros). O padrão, **Aurelium escuro/claro**, usa as cores do Dark+/Light+ com o fundo do app.
-- **Importar tema do VS Code…**: um arquivo `.json` de tema, como os que vêm nas extensões de tema do VS Code (na pasta `themes` da extensão). O tema importado passa a valer na hora e pode ser removido na mesma tela. Um tema que só estende outro (`include`) não é aceito.
 - **Forçar linguagem para arquivos**: deixe vazio se o realce já estiver correto. Para sobrescrever a detecção, use uma associação por linha, `padrão = linguagem` (`*.mdc = markdown`, `conf/nginx/*.conf = nginx`).
 
 Na paleta de comandos, **Tema do código: …** troca o tema do modo atual do app.
@@ -578,7 +545,7 @@ Na paleta de comandos, **Tema do código: …** troca o tema do modo atual do ap
 
 Em **Preferências → Importar e exportar**, **Exportar…** grava em um arquivo `.json`, onde você escolher, tudo o que está nas preferências: idioma, avisos, terminal, pasta inicial, pastas favoritas, comandos dos agentes, prompts guardados, temas do código, linguagem por arquivo, layout e atalhos. **Importar…** lê um arquivo desses e aplica na hora, substituindo as preferências atuais; o que o arquivo não disser volta ao padrão.
 
-As sessões, as verificações de cada pasta e os temas importados não vão no arquivo (um tema importado que falte na outra máquina volta ao tema do app). Caminhos de pasta (a inicial e as favoritas) vão como estão: em outra máquina, podem não existir. Os comandos dos agentes também vão, e passam a rodar nas sessões depois de importados: só importe um arquivo de origem conhecida, e confira **Preferências → Agentes** depois. Os prompts de um arquivo importado são só texto: nada é enviado sem você abrir o diálogo, ver o texto e clicar em **Enviar**.
+As sessões e as verificações de cada pasta não vão no arquivo. Caminhos de pasta (a inicial e as favoritas) vão como estão: em outra máquina, podem não existir. Os comandos dos agentes também vão, e passam a rodar nas sessões depois de importados: só importe um arquivo de origem conhecida, e confira **Preferências → Agentes** depois. Os prompts de um arquivo importado são só texto: nada é enviado sem você abrir o diálogo, ver o texto e clicar em **Enviar**.
 
 ### Atalhos
 

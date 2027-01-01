@@ -1,10 +1,9 @@
 // The header of the session in sight: its name, agent, branch, state and folder, and the buttons
 // of what can be opened for it (changes, files, side terminal, timeline, reviewer, queue,
-// checks, ports, pull request, Sonar).
+// checks, ports, pull request).
 import type { CheckpointList } from '@shared/checkpoints';
 import type { Preferences } from '@shared/prefs';
 import { statusLabel, type SessionView } from '@shared/session';
-import type { SonarRun } from '@shared/sonar';
 import { hint, PROFILE_LABEL } from '../lib/format';
 import { useT } from '../lib/i18n';
 import type { PanelMode } from './ChangesPanel';
@@ -27,13 +26,11 @@ interface Props {
   shortcuts: Preferences['shortcuts'];
   /** The ports the session listens on. */
   ports: number[];
-  sonar: SonarRun | undefined;
   onChangeFolder(): void;
   onTogglePanel(mode: PanelMode): void;
   onToggleAux(): void;
   onOpen(overlay: HeaderOverlay): void;
   onOpenPort(port: number): void;
-  onRunSonar(): void;
 }
 
 export function SessionHeader({
@@ -46,13 +43,11 @@ export function SessionHeader({
   timeline,
   shortcuts,
   ports,
-  sonar,
   onChangeFolder,
   onTogglePanel,
   onToggleAux,
   onOpen,
   onOpenPort,
-  onRunSonar,
 }: Props) {
   const t = useT();
   return (
@@ -201,22 +196,6 @@ export function SessionHeader({
           title={t('branch.buttonHint')}
         >
           {t('branch.button')}
-        </button>
-      )}
-      {sonar && (
-        <button
-          className={`sonar-chip session-action status-${sonar.status}`}
-          data-testid="sonar-chip"
-          data-status={sonar.status}
-          title={
-            sonar.error ??
-            t('sonar.chipHint', {
-              status: t(`sonar.status.${sonar.status}`),
-            })
-          }
-          onClick={onRunSonar}
-        >
-          {t('sonar.chip', { status: t(`sonar.status.${sonar.status}`) })}
         </button>
       )}
     </header>

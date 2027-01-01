@@ -25,7 +25,7 @@ Registro das decisões de arquitetura do agent-controller. Cada arquivo traz o c
 | [0019](0019-realce-textmate-e-temas.md) | Realce TextMate e temas de cores no painel de mudanças | Aceita |
 | [0020](0020-responder-permissao-fora-do-terminal.md) | Responder ao pedido de permissão fora do terminal | Aceita |
 | [0021](0021-refs-proprias-no-repositorio.md) | O app grava refs próprias no repositório do usuário (checkpoints por turno; revê a 0018) | Aceita |
-| [0022](0022-experimentos-melhor-de-n.md) | Experimentos: o mesmo pedido em várias cópias (melhor de N) | Aceita |
+| [0022](0022-experimentos-melhor-de-n.md) | Experimentos: o mesmo pedido em várias cópias (melhor de N) | Substituída pela 0036 |
 | [0023](0023-passagem-de-trabalho-por-arquivo.md) | Passagem de trabalho entre sessões por arquivo (o revisor automático) | Aceita |
 | [0024](0024-regras-que-enviam-sozinhas.md) | Regras que enviam sozinhas (encadear sessões) | Aceita |
 | [0025](0025-tarefas-como-origem-das-sessoes.md) | Tarefas como origem das sessões (quadro de tarefas) | Aceita |
@@ -39,6 +39,7 @@ Registro das decisões de arquitetura do agent-controller. Cada arquivo traz o c
 | [0033](0033-aviso-no-celular.md) | Aviso no celular pelo ntfy ou por um bot do Telegram da própria pessoa; só título e frase, token no cofre | Aceita |
 | [0034](0034-controle-pela-linha-de-comando.md) | Controle pela linha de comando (`aurelium`) e por MCP, com um socket local e um token por execução | Aceita |
 | [0035](0035-ambiente-do-shell-do-usuario.md) | O app lê uma vez o ambiente do shell do usuário (`.bashrc`, perfil do PowerShell) e o usa em tudo o que inicia; o agente continua sem shell | Aceita |
+| [0036](0036-orquestrador-nao-ide.md) | O Aurelium é um orquestrador de agentes, não uma IDE; saem Sonar, experimentos, temas importados, histórico do arquivo e `F12` | Aceita |
 
 ## Status
 

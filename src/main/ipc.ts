@@ -4,7 +4,6 @@ import { app, clipboard, dialog, ipcMain, shell, type BrowserWindow } from 'elec
 import type { CheckService } from '@core/checks/CheckService';
 import type { ChangesService } from '@core/git/ChangesService';
 import type { CheckpointService } from '@core/git/CheckpointService';
-import type { ExperimentService } from '@core/experiments/ExperimentService';
 import type { TaskBoard } from '@core/tasks/TaskBoard';
 import type { FlowEngine } from '@core/handoff/FlowEngine';
 import type { ReviewerService } from '@core/handoff/ReviewerService';
@@ -16,13 +15,10 @@ import type { PullGuard } from '@core/forges/PullGuard';
 import type { BackgroundService } from '@core/background/BackgroundService';
 import type { UsageLedger } from '@core/usage/UsageLedger';
 import type { ReviewStore } from '@core/review/ReviewStore';
-import type { SonarService } from '@core/sonar/SonarService';
-import type { SonarConfigStore } from '@core/sonar/SonarConfigStore';
-import type { SonarTokens } from './sonarTokens';
+import type { SecretStore } from './secretStore';
 import { type Preview } from './preview';
 import type { SessionManager } from '@core/sessions/SessionManager';
 import type { AppData } from '@core/store/appStore';
-import type { CodeThemeStore } from '@core/store/codeThemeStore';
 import {
   parsePreferencesFile,
   PREFS_FILE_MAX_BYTES,
@@ -31,7 +27,6 @@ import {
 import { rememberFolder } from '@core/store/recentFolders';
 import { parseCopyPatterns } from '@core/git/copyIntoWorktree';
 import { type AgentAvailability } from '@shared/agents';
-import { CODE_THEME_MAX_BYTES } from '@shared/codeThemes';
 import { errorText, translate, UserError, type MessageKey } from '@shared/i18n';
 import type {
   CommandChannel,
@@ -82,7 +77,6 @@ export interface IpcContext {
   checkpoints: CheckpointService;
   overlaps: OverlapService;
   queue: PromptQueue;
-  experiments: ExperimentService;
   tasks: TaskBoard;
   reviewer: ReviewerService;
   flows: FlowEngine;
@@ -97,21 +91,13 @@ export interface IpcContext {
   shotsDir: string;
   phone: {
     /** The vault of the token of the Telegram bot, under the key `telegram`. */
-    tokens: SonarTokens;
+    tokens: SecretStore;
     /** Sends a notice now, whatever the focus of the window; resolves with the error, or null. */
     send(title: string, body: string): Promise<string | null>;
-  };
-  sonar: {
-    service: SonarService;
-    configs: SonarConfigStore;
-    tokens: SonarTokens;
-    /** Starts the analysis of a session with the setup of its group. */
-    start(sessionId: string): Promise<void>;
   };
   data: AppData;
   /** Where the copies of discarded files go. */
   discardDir: string;
-  codeThemes: CodeThemeStore;
   testMode: boolean;
   gpuMode: 'fast' | 'safe';
   send<K extends EventChannel>(channel: K, ...args: Parameters<IpcEvents[K]>): void;
@@ -126,18 +112,8 @@ export function snapshotOf(manager: SessionManager): SessionsSnapshot {
 }
 
 export function registerIpc(context: IpcContext): void {
-  const {
-    manager,
-    changes,
-    checks,
-    checkpoints,
-    overlaps,
-    queue,
-    experiments,
-    tasks,
-    reviewer,
-    flows,
-  } = context;
+  const { manager, changes, checks, checkpoints, overlaps, queue, tasks, reviewer, flows } =
+    context;
 
   // Read at each use: the language may change at any moment.
   const language = () => context.data.prefs.language;
@@ -231,28 +207,6 @@ export function registerIpc(context: IpcContext): void {
     const imported = parsePreferencesFile(await fs.promises.readFile(file, 'utf8'));
     context.savePrefs(imported);
     return imported;
-  });
-  handle('themes:list', () => context.codeThemes.list());
-  handle('themes:get', (id) => context.codeThemes.get(str(id, 'theme', 100)));
-  handle('themes:remove', (id) => context.codeThemes.remove(str(id, 'theme', 100)));
-  handle('themes:import', async () => {
-    const window = context.getWindow();
-    let file = context.testMode
-      ? (process.env.AGENT_CONTROLLER_TEST_THEME_FILE ?? null)
-      : undefined;
-    if (file === undefined) {
-      if (!window) return null;
-      const result = await dialog.showOpenDialog(window, {
-        title: t('main.importTheme.title'),
-        filters: [{ name: t('main.importTheme.filter'), extensions: ['json', 'jsonc'] }],
-        properties: ['openFile'],
-      });
-      file = result.canceled ? null : (result.filePaths[0] ?? null);
-    }
-    if (!file) return null;
-    const { size } = await fs.promises.stat(file);
-    if (size > CODE_THEME_MAX_BYTES) throw new UserError('error.theme.tooLarge');
-    return context.codeThemes.import(await fs.promises.readFile(file, 'utf8'));
   });
   handle('agents:detect', (refresh) => context.detectAgents(refresh === true));
   handle('dialog:pickFolder', async (defaultPath) => {
@@ -348,11 +302,7 @@ export function registerIpc(context: IpcContext): void {
     manager.updateGroup(str(id, 'group', 64), groupUpdate(update)),
   );
   handle('groups:remove', (id) => {
-    const groupId = str(id, 'group', 64);
-    manager.removeGroup(groupId);
-    // The setup and the token of Sonar go with the group.
-    context.sonar.configs.set(groupId, null);
-    if (context.sonar.tokens.has(groupId)) context.sonar.tokens.set(groupId, null);
+    manager.removeGroup(str(id, 'group', 64));
   });
   handle('groups:reorder', (list) => manager.reorderGroups(ids(list)));
   handle('sessions:newConversation', (id) => manager.newConversation(session(id).id));
@@ -454,7 +404,6 @@ export function registerIpc(context: IpcContext): void {
     checkpoints,
     overlaps,
     queue,
-    experiments,
     tasks,
     reviewer,
     flows,

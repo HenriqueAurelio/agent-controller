@@ -181,10 +181,6 @@ export function loadLanguage(id: string): Promise<string | null> {
 }
 
 async function rawTheme(request: CodeThemeRequest): Promise<ThemeRegistration> {
-  if (request.data) {
-    const { name, type, colors, tokenColors } = request.data;
-    return { name, type, colors, tokenColors } as ThemeRegistration;
-  }
   const base = APP_THEME_BASE[request.id] ?? request.id;
   const loader = THEMES[base];
   if (!loader) throw new Error(`Unknown theme ${request.id}`);

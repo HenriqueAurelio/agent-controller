@@ -1,17 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { formatAssociations, parseAssociations } from '@shared/codeLanguages';
-import { DEFAULT_CODE_THEME, type CodeThemeInfo } from '@shared/codeThemes';
-import type { Message } from '@shared/i18n';
 import type { Preferences, ThemeName } from '@shared/prefs';
-import {
-  codeThemeName,
-  refreshCustomThemes,
-  themesOfKind,
-  useCodeTheme,
-  useCustomThemes,
-} from '../lib/codeThemes';
+import { codeThemeName, themesOfKind, useCodeTheme } from '../lib/codeThemes';
 import type { FrameMessage, ParentMessage } from '../lib/diffProtocol';
-import { errorMessage } from '../lib/format';
 import { useT } from '../lib/i18n';
 import { useAppState } from '../lib/store';
 
@@ -59,7 +50,7 @@ function CodeThemePreview({ kind, themeId }: { kind: ThemeName; themeId: string 
   }, []);
 
   useEffect(() => {
-    if (!ready || !codeTheme) return;
+    if (!ready) return;
     send({
       type: 'show',
       path: 'sample.ts',
@@ -89,7 +80,7 @@ function CodeThemePreview({ kind, themeId }: { kind: ThemeName; themeId: string 
   );
 }
 
-/** Preferences → Editor: the colors of the code, imported themes, language by file. */
+/** Preferences → Editor: the colors of the code and the language by file. */
 export function EditorPreferences({
   onApplyChange,
 }: {
@@ -97,9 +88,7 @@ export function EditorPreferences({
 }) {
   const t = useT();
   const prefs = useAppState((s) => s.prefs);
-  const imported = useCustomThemes();
   const [previewKind, setPreviewKind] = useState<ThemeName>(prefs.theme);
-  const [note, setNote] = useState<Message | { error: string } | null>(null);
   const [selectedThemes, setSelectedThemes] = useState<Record<ThemeName, string>>(() => ({
     dark: prefs.codeThemeDark,
     light: prefs.codeThemeLight,
@@ -146,7 +135,7 @@ export function EditorPreferences({
             setSelectedThemes((current) => ({ ...current, [kind]: e.target.value }));
           }}
         >
-          {themesOfKind(kind, imported).map((theme) => (
+          {themesOfKind(kind).map((theme) => (
             <option key={theme.id} value={theme.id}>
               {codeThemeName(t, theme)}
             </option>
@@ -154,35 +143,6 @@ export function EditorPreferences({
         </select>
       </label>
     );
-  };
-
-  const importTheme = async () => {
-    try {
-      const theme = await window.api.invoke('themes:import');
-      if (!theme) return;
-      await refreshCustomThemes();
-      setSelectedThemes((current) => ({ ...current, [theme.kind]: theme.id }));
-      setPreviewKind(theme.kind);
-      setNote({ key: 'prefs.themeImported', params: { name: theme.name } });
-    } catch (err) {
-      setNote({ error: errorMessage(err) });
-    }
-  };
-
-  const removeTheme = async (theme: CodeThemeInfo) => {
-    try {
-      await window.api.invoke('themes:remove', theme.id);
-      if (selectedThemes[theme.kind] === theme.id) {
-        setSelectedThemes((current) => ({
-          ...current,
-          [theme.kind]: DEFAULT_CODE_THEME[theme.kind],
-        }));
-      }
-      await refreshCustomThemes();
-      setNote(null);
-    } catch (err) {
-      setNote({ error: errorMessage(err) });
-    }
   };
 
   return (
@@ -197,45 +157,6 @@ export function EditorPreferences({
           kind={previewKind}
           themeId={selectedThemes[previewKind]}
         />
-      </fieldset>
-
-      <fieldset className="field">
-        <legend>{t('prefs.customThemes')}</legend>
-        <span className="muted">{t('prefs.customThemesHint')}</span>
-        {imported.length === 0 ? (
-          <span className="muted">{t('prefs.noCustomThemes')}</span>
-        ) : (
-          <ul className="custom-themes">
-            {imported.map((theme) => (
-              <li key={theme.id}>
-                <span className="custom-theme-name">{theme.name}</span>
-                <span className="muted">
-                  {t(theme.kind === 'dark' ? 'prefs.theme.dark' : 'prefs.theme.light')}
-                </span>
-                <button
-                  type="button"
-                  aria-label={t('prefs.removeTheme', { name: theme.name })}
-                  onClick={() => void removeTheme(theme)}
-                >
-                  {t('common.remove')}
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-        <div className="field-row settings-transfer">
-          <button type="button" onClick={() => void importTheme()}>
-            {t('prefs.importTheme')}
-          </button>
-        </div>
-        {note && (
-          <p
-            className={'error' in note ? 'form-error' : 'form-note done'}
-            role={'error' in note ? 'alert' : 'status'}
-          >
-            {'error' in note ? note.error : t(note.key, note.params)}
-          </p>
-        )}
       </fieldset>
 
       <fieldset className="field">

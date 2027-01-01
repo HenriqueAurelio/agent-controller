@@ -3,10 +3,8 @@
 import type { AgentAvailability } from './agents';
 import type { CheckConfig, ChecksInfo } from './checks';
 import type { CheckpointList, CheckpointUsage, RestoreResult } from './checkpoints';
-import type { FileCommit, LineBlame } from './history';
 import type {
   DiffBase,
-  DiffHunk,
   FileChange,
   FileDiff,
   FileIndexResult,
@@ -17,17 +15,9 @@ import type {
 } from './git';
 import type { LocatedPath } from './locations';
 import type { OverlapFile } from './overlaps';
-import type {
-  AttemptDiff,
-  Comparison,
-  ExperimentCreated,
-  KeepResult,
-  NewExperimentInput,
-} from './experiments';
 import type { FlowState } from './flows';
 import type { NewTasksInput, TaskBoardState, TaskStartResult } from './tasks';
 import type { ReviewResult, ReviewerSetInput, ReviewerSummary } from './reviewer';
-import type { CodeThemeData, CodeThemeInfo } from './codeThemes';
 import type { Preferences } from './prefs';
 import type { AvailableRepos, Forge, GhAccounts, GuardState, IssueList, PullsState } from './pulls';
 import type { BackgroundState } from './background';
@@ -38,7 +28,6 @@ import type { BranchInfo, OpenPullInput } from './branch';
 import type { PreviewBounds, PreviewState } from './preview';
 import type { SearchQuery, SearchResult } from './search';
 import type { BaseUpdate } from './branchUpdate';
-import type { SonarConfig, SonarGroupInfo, SonarRun, SonarTestResult } from './sonar';
 import type {
   PromptValues,
   QueueCondition,
@@ -124,12 +113,6 @@ export interface IpcCommands {
   'prefs:export': () => string | null;
   /** Replaces the preferences by the ones of a file the user picks. Null when given up. */
   'prefs:import': () => Preferences | null;
-  /** The color themes of the code the user imported (the built-in ones are in codeThemes.ts). */
-  'themes:list': () => CodeThemeInfo[];
-  'themes:get': (id: string) => CodeThemeData | null;
-  /** Imports a VS Code theme file the user picks. Null when given up. */
-  'themes:import': () => CodeThemeInfo | null;
-  'themes:remove': (id: string) => void;
   'agents:detect': (refresh: boolean) => AgentAvailability[];
   'dialog:pickFolder': (defaultPath?: string) => string | null;
   /** Folders of the latest sessions that still exist, most recent first. */
@@ -237,15 +220,6 @@ export interface IpcCommands {
   /** Removes a copy no session works in, when nothing in it is uncommitted. */
   'worktrees:remove': (folder: string) => WorktreesInfo;
 
-  /** An experiment: the same request in several copies of a repository (ADR 0022). */
-  'experiments:create': (input: NewExperimentInput) => ExperimentCreated;
-  /** The attempts as they are now, and the files any of them changed. */
-  'experiments:compare': (experimentId: string) => Comparison;
-  /** One file in every attempt, against the same base. */
-  'experiments:diff': (experimentId: string, file: string) => AttemptDiff[];
-  /** Keeps one attempt and closes the others with their copies; says which could not go. */
-  'experiments:keep': (experimentId: string, sessionId: string) => KeepResult;
-
   /** The task board of the repository of a folder; cards whose branch got into the base are done. */
   'tasks:list': (folder: string) => TaskBoardState;
   /** One card per draft, all with the same agent and options (ADR 0025). */
@@ -296,12 +270,6 @@ export interface IpcCommands {
   'git:refresh': (sessionId: string, base: DiffBase) => GitOverview;
   'git:close': (sessionId: string) => void;
   'git:diff': (sessionId: string, path: string, base: DiffBase) => FileDiff;
-  /** The commits that touched a file of the panel, newest first. */
-  'git:log': (sessionId: string, path: string) => FileCommit[];
-  /** What one commit changed in a file. */
-  'git:commitDiff': (sessionId: string, path: string, sha: string) => DiffHunk[];
-  /** Who last changed a line of the file as it is on disk. */
-  'git:blameLine': (sessionId: string, path: string, line: number) => LineBlame | null;
   /** Every changed block of the files the panel lists, for the scroll that shows them all. */
   'git:hunks': (sessionId: string, base: DiffBase) => MultiDiff;
   /** Puts one block back as it was, in the file on disk. */
@@ -390,24 +358,6 @@ export interface IpcCommands {
   /** Publishes the comments and the verdict written in the app (ADR 0028). */
   'pulls:submitReview': (key: string, submission: ReviewSubmission) => void;
   'pulls:merge': (key: string, options: MergeOptions) => void;
-  /** The Sonar setup of a group, whether it has a token, and whether one can be kept. */
-  'sonar:group': (groupId: string) => SonarGroupInfo;
-  /**
-   * Saves the setup of a group (null removes it). `token`: a new one; null removes it; absent
-   * keeps the one saved.
-   */
-  'sonar:configure': (
-    groupId: string,
-    config: SonarConfig | null,
-    token?: string | null,
-  ) => SonarGroupInfo;
-  /** Asks the server whether the token and the project work, before saving. */
-  'sonar:test': (groupId: string, config: SonarConfig, token?: string) => SonarTestResult;
-  /** Analyses one session now, or every session of a group. */
-  'sonar:run': (sessionId: string) => void;
-  'sonar:runGroup': (groupId: string) => void;
-  /** The latest analysis of each session. */
-  'sonar:runs': () => Record<string, SonarRun>;
   /** Shows a local page over the place given (ADR 0031); only addresses of this machine. */
   'preview:open': (url: string, bounds: PreviewBounds) => void;
   'preview:bounds': (bounds: PreviewBounds) => void;
@@ -477,8 +427,6 @@ export interface IpcEvents {
   'pulls:focus': (key: string) => void;
   /** The page of the preview loaded, changed title or failed; null: the preview closed. */
   'preview:changed': (state: PreviewState | null) => void;
-  /** The analysis of Sonar of a session changed; null: it has none any more. */
-  'sonar:changed': (sessionId: string, run: SonarRun | null) => void;
   /** A guard changed: it sent a fix, gave up, or was turned on or off. */
   'pulls:guardChanged': (state: GuardState) => void;
   /** The comments of the review of a session changed. */
@@ -496,10 +444,6 @@ export const COMMAND_CHANNELS = [
   'prefs:set',
   'prefs:export',
   'prefs:import',
-  'themes:list',
-  'themes:get',
-  'themes:import',
-  'themes:remove',
   'agents:detect',
   'dialog:pickFolder',
   'folders:recent',
@@ -549,10 +493,6 @@ export const COMMAND_CHANNELS = [
   'worktrees:list',
   'worktrees:configure',
   'worktrees:remove',
-  'experiments:create',
-  'experiments:compare',
-  'experiments:diff',
-  'experiments:keep',
   'tasks:list',
   'tasks:create',
   'tasks:issues',
@@ -577,9 +517,6 @@ export const COMMAND_CHANNELS = [
   'git:refresh',
   'git:close',
   'git:diff',
-  'git:log',
-  'git:commitDiff',
-  'git:blameLine',
   'git:hunks',
   'git:revertHunk',
   'git:save',
@@ -631,12 +568,6 @@ export const COMMAND_CHANNELS = [
   'preview:capture',
   'preview:saveShot',
   'pulls:review',
-  'sonar:group',
-  'sonar:configure',
-  'sonar:test',
-  'sonar:run',
-  'sonar:runGroup',
-  'sonar:runs',
   'pulls:submitReview',
   'pulls:merge',
   'review:list',
@@ -667,7 +598,6 @@ export const EVENT_CHANNELS = [
   'pulls:changed',
   'pulls:focus',
   'pulls:guardChanged',
-  'sonar:changed',
   'preview:changed',
   'background:changed',
   'background:data',

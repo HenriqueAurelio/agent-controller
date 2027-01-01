@@ -85,8 +85,6 @@ export interface SessionGroup {
   name: string;
   /** Only the header shows, with a summary of the sessions inside. */
   collapsed: boolean;
-  /** The group holds the attempts of an experiment, which the header can compare (ADR 0022). */
-  experimentId?: string;
   /** The rules that chain the sessions of the group (ADR 0024). */
   flow?: GroupFlow;
 }

@@ -50,7 +50,7 @@ monaco.editor.setTheme(`app-${startTheme}`);
 
 let codeThemeKey = '';
 function applyCodeThemeOnce(request: CodeThemeRequest): void {
-  const key = `${request.id}|${request.data ? 'data' : ''}`;
+  const key = request.id;
   if (key === codeThemeKey) return;
   codeThemeKey = key;
   void applyCodeTheme(request).then((colors) => {
@@ -485,10 +485,6 @@ window.addEventListener('message', (event: MessageEvent<ParentMessage>) => {
   } else if (message?.type === 'comments') {
     commentSet = message;
     applyComments();
-  } else if (message?.type === 'request-line') {
-    const position = fileSide.getPosition();
-    if (shownPath !== null)
-      post({ type: 'line', path: shownPath, line: position?.lineNumber ?? 1 });
   } else if (message?.type === 'request-comment') {
     const lines = selectedLines();
     if (lines) startComment(lines.startLine, lines.endLine);
@@ -527,18 +523,6 @@ window.addEventListener(
       event.preventDefault();
       event.stopPropagation();
       if (dirty) save(false);
-      return;
-    }
-    // F12 goes to where the name under the cursor is declared, as in the other editors.
-    if (event.key === 'F12' && !event.ctrlKey && !event.altKey && !event.shiftKey) {
-      const model = fileSide.getModel();
-      const position = fileSide.getPosition();
-      const word = model && position ? model.getWordAtPosition(position)?.word : undefined;
-      if (word) {
-        event.preventDefault();
-        event.stopPropagation();
-        post({ type: 'definition', word });
-      }
       return;
     }
     const binding = bindingFromEvent(event);

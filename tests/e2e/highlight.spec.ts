@@ -169,31 +169,7 @@ test('o tema do código muda o painel aberto e acompanha o tema do app', async (
   await expect.poll(editorBackground).toBe('rgb(255, 255, 255)');
 });
 
-test('um tema do VS Code importado entra na lista e colore o painel', async () => {
-  fs.writeFileSync(
-    path.join(userData, 'tema.json'),
-    `{
-      // Comments and trailing commas, as VS Code writes its themes.
-      "name": "Meu Tema",
-      "type": "dark",
-      "colors": { "editor.background": "#102030", "editor.foreground": "#eeeeee", },
-      "tokenColors": [
-        { "scope": "entity.name.function", "settings": { "foreground": "#ff0000" } },
-        { "scope": ["keyword", "storage.type"], "settings": { "foreground": "#00ff00", "fontStyle": "bold" } },
-      ],
-    }`,
-  );
-  const imported = await page.evaluate(() => window.api.invoke('themes:import'));
-  expect(imported).toEqual({ id: 'custom-meu-tema', name: 'Meu Tema', kind: 'dark', custom: true });
-
-  await openFile('funcoes.ts');
-  await setPrefs({ codeThemeDark: 'custom-meu-tema' });
-  await expect(body()).toHaveAttribute('data-code-theme', 'custom-meu-tema');
-  await expect.poll(editorBackground).toBe('rgb(16, 32, 48)');
-  await expect.poll(() => colorOf('soma')).toBe('rgb(255, 0, 0)');
-});
-
-test('Preferências → Editor: tema por modo do app, prévia, importar e remover, associações', async () => {
+test('Preferências → Editor: tema por modo do app, prévia e associações', async () => {
   await openFile('funcoes.ts');
   await page.keyboard.press('Control+,');
   const prefs = page.getByRole('dialog', { name: 'Preferências' });
@@ -216,28 +192,6 @@ test('Preferências → Editor: tema por modo do app, prévia, importar e remove
   const light = prefs.getByLabel('Com o app claro');
   await light.selectOption({ label: 'Solarized Light' });
   await expect(preview).toHaveAttribute('data-code-theme', 'solarized-light');
-
-  // Import: the theme becomes the one of its kind, and can be taken out again.
-  fs.writeFileSync(
-    path.join(userData, 'tema.json'),
-    JSON.stringify({
-      name: 'Tema Claro Meu',
-      colors: { 'editor.background': '#fafafa' },
-      tokenColors: [{ scope: 'entity.name.function', settings: { foreground: '#aa0000' } }],
-    }),
-  );
-  await prefs.getByRole('button', { name: 'Importar tema do VS Code…' }).click();
-  await expect(prefs.getByRole('status')).toHaveText('Tema “Tema Claro Meu” importado.');
-  await expect(light).toHaveValue('custom-tema-claro-meu');
-  await expect(preview).toHaveAttribute('data-code-theme', 'custom-tema-claro-meu');
-  await prefs.getByRole('button', { name: 'Remover o tema “Tema Claro Meu”' }).click();
-  await expect(prefs.getByText('Nenhum tema importado.')).toBeVisible();
-  await expect(light).toHaveValue('app-light');
-
-  // A file that is not a theme says so.
-  fs.writeFileSync(path.join(userData, 'tema.json'), '{ "nada": true }');
-  await prefs.getByRole('button', { name: 'Importar tema do VS Code…' }).click();
-  await expect(prefs.getByRole('alert')).toHaveText('O arquivo não é um tema de cores do VS Code.');
 
   // Associations: a line that cannot be read is pointed out, the rest is kept.
   const associations = prefs.getByLabel('Forçar linguagem para arquivos');

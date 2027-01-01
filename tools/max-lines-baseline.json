@@ -1,18 +1,17 @@
 {
   "limit": 500,
   "files": {
-    "src/core/experiments/ExperimentService.ts": 538,
     "src/core/forges/github.ts": 668,
     "src/core/forges/gitlab.ts": 651,
-    "src/core/git/ChangesService.ts": 689,
+    "src/core/git/ChangesService.ts": 683,
     "src/core/git/CheckpointService.ts": 641,
     "src/core/git/OverlapService.ts": 503,
-    "src/core/sessions/SessionManager.ts": 1520,
+    "src/core/sessions/SessionManager.ts": 1515,
     "src/core/tasks/TaskBoard.ts": 526,
-    "src/main/app.ts": 859,
-    "src/renderer/src/App.tsx": 1042,
-    "src/renderer/src/components/ChangesPanel.tsx": 753,
-    "src/renderer/src/diffFrame.ts": 561,
-    "src/shared/ipc.ts": 698
+    "src/main/app.ts": 791,
+    "src/renderer/src/App.tsx": 973,
+    "src/renderer/src/components/ChangesPanel.tsx": 669,
+    "src/renderer/src/diffFrame.ts": 545,
+    "src/shared/ipc.ts": 628
   }
 }

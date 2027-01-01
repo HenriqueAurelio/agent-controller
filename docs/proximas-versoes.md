@@ -1,4 +1,20 @@
-# Próximas versões: proposta
+# Próximas versões
+
+## Rumo atual: orquestrador (2027-01-01)
+
+O pedido: menos editor de código e mais orquestrador, leve, usável pelo celular e com várias contas por provedor ([ADR 0036](../adr/0036-orquestrador-nao-ide.md)). Uma linha por PR:
+
+| # | O que muda | Estado |
+|---|---|---|
+| 1 | Cortar o que é de IDE: Sonar, experimentos, temas importados, histórico do arquivo e `F12` | **feita** |
+| 2 | Contas: várias por provedor, uso de cada uma à vista, trocar a conta de uma sessão e continuar em outra quando uma esgota | pendente |
+| 3 | Interface simples: o mínimo na tela, o resto quando houver motivo | pendente |
+| 4 | Sessões vivas com a janela fechada e uso pelo celular (ver, responder, continuar e criar sessões) | pendente |
+| 5 | Comando por voz, no computador e no celular | pendente |
+
+O que vem abaixo é o roteiro anterior (v0.3 a v0.6), guardado como registro. Os itens 5 (Sonar), 13 (`F12`) e 14 (histórico do arquivo) saíram do app.
+
+## Roteiro anterior: v0.3 a v0.6
 
 - **Estado:** aprovada em 2026-11-03. A execução segue a ordem v0.3 → v0.6, um PR por funcionalidade; o estado de cada item fica na tabela da versão.
 - **Data:** 2026-11-03, depois da release v0.2.0.
