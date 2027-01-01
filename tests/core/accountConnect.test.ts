@@ -148,10 +148,10 @@ describe('AccountConnect', () => {
     await connect.start({ profile: 'codex' });
     expect(last()).toMatchObject({ step: 'missing', detail: 'echo sem-rede' });
     expect(list).toHaveLength(0);
-    const ended = connect.start({ profile: 'codex', install: true, device: true });
-    await until(() => expect(last()?.step).toBe('installing'));
-    usable = true;
-    await ended;
+    // What the command installs is there once it runs, however fast that is.
+    connect.on('changed', (state) => (usable ||= state?.step === 'installing'));
+    await connect.start({ profile: 'codex', install: true, device: true });
+    expect(states.some((state) => state?.step === 'installing')).toBe(true);
     expect(last()).toMatchObject({ step: 'done' });
   });
 });
