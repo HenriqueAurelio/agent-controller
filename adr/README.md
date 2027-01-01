@@ -44,6 +44,7 @@ Registro das decisões de arquitetura do agent-controller. Cada arquivo traz o c
 | [0038](0038-sessoes-com-a-janela-fechada.md) | Fechar a janela pode deixar as sessões rodando, no mesmo processo | Aceita |
 | [0039](0039-sessoes-no-celular.md) | As sessões no celular: página servida pelo app, uma rede só, pareamento por código | Aceita |
 | [0040](0040-pedidos-por-voz.md) | Pedidos por voz com o ditado do sistema, mostrados antes de ir | Aceita |
+| [0041](0041-conectar-conta-pelo-app.md) | Conectar uma conta pelo app, com o login do próprio agente | Aceita |
 
 ## Status
 

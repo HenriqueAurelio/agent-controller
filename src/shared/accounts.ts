@@ -62,6 +62,34 @@ export interface AccountsState {
 }
 
 export const EMPTY_ACCOUNTS_STATE: AccountsState = { accounts: [], exhausted: {} };
+/** What the user asked to connect (ADR 0041). */
+export interface ConnectRequest {
+  profile: AgentProfileId;
+  /** Sign in again in this account; without it, one more. */
+  accountId?: string;
+  /** Of one more account. Empty: the folder the agent uses by itself. */
+  name?: string;
+  /** Install the agent first when it is missing: only after the user saw the command. */
+  install?: boolean;
+  /** Authorize with a code typed in the page, for when the browser cannot reach the agent. */
+  device?: boolean;
+}
+
+export type ConnectStep = 'starting' | 'missing' | 'installing' | 'waiting' | 'done' | 'failed';
+
+export interface ConnectState {
+  profile: AgentProfileId;
+  accountId: string | null;
+  step: ConnectStep;
+  /** The page of the provider that authorizes, for when the browser did not open by itself. */
+  url: string | null;
+  /** The code to type in that page. */
+  code: string | null;
+  /** `missing`: the command that installs. `failed`: what the program said. */
+  detail: string;
+}
+
+export const CONNECT_CODE_LIMIT = 4096;
 export const ACCOUNT_NAME_LIMIT = 40;
 export const ACCOUNTS_LIMIT = 30;
 /** From this share up, the limit is shown as a warning. */

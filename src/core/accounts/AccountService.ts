@@ -110,8 +110,11 @@ export class AccountService extends EventEmitter<AccountEvents> {
     this.refresh();
   }
 
-  /** A new folder for one more account; its first session asks for the login. */
-  create(profile: AgentProfileId, name: string): Account {
+  /**
+   * The account a login is for. With no name it is the folder the agent uses by itself, which is
+   * what a new computer needs; with one, a folder of its own. `created`: it was not there before.
+   */
+  prepare(profile: AgentProfileId, name: string): { account: Account; created: boolean } {
     const clean = name.trim();
     const slug = clean
       .normalize('NFD')
@@ -119,15 +122,37 @@ export class AccountService extends EventEmitter<AccountEvents> {
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/^-+|-+$/g, '');
-    if (!slug) throw new UserError('error.account.noName');
-    const folder = path.join(this.options.home, `${ACCOUNT_HOME[profile].folder}-${slug}`);
+    if (clean && !slug) throw new UserError('error.account.noName');
+    const base = path.join(this.options.home, ACCOUNT_HOME[profile].folder);
+    const folder = slug ? `${base}-${slug}` : base;
     const account = accountAt(profile, folder, clean);
     const known = this.options.load();
-    if (known.some((a) => a.id === account.id)) throw new UserError('error.account.exists');
+    const same = known.find((a) => a.id === account.id);
+    // One that never got its login may be tried again.
+    if (same && isSignedIn(same)) throw new UserError('error.account.exists');
+    if (same) return { account: same, created: false };
+    const created = !fs.existsSync(folder);
     fs.mkdirSync(folder, { recursive: true, mode: 0o700 });
     this.options.save([...known, account]);
     this.refresh();
-    return account;
+    return { account, created };
+  }
+
+  /** What makes the login of the agent go to the account. `always`: even to the default folder. */
+  loginEnv(account: Account, always = false): Record<string, string> {
+    if (always) return { [ACCOUNT_HOME[account.profile].variable]: account.folder };
+    return accountEnv(account, this.options.home, this.options.env);
+  }
+
+  /** Undoes `prepare` for a login given up. One that signed in meanwhile stays. */
+  async forget(id: string): Promise<void> {
+    const account = this.find(id);
+    if (!account || isSignedIn(account)) return;
+    this.options.save(this.options.load().filter((a) => a.id !== id));
+    this.refresh();
+    await fs.promises
+      .rm(account.folder, { recursive: true, force: true, maxRetries: 3 })
+      .catch(this.options.onError);
   }
 
   state(): AccountsState {

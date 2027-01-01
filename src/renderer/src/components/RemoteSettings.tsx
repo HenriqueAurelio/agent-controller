@@ -84,6 +84,23 @@ export function RemoteSettings() {
               </select>
             </label>
             <p className="muted">{t(`remote.about.${remote.network}`)}</p>
+            {remote.network === 'tailscale' && !state.networks.includes('tailscale') && (
+              <ol className="remote-steps" data-testid="tailscale-steps">
+                <li>
+                  {t('remote.tailscale.here')}{' '}
+                  <button
+                    type="button"
+                    onClick={() =>
+                      void window.api.invoke('shell:openExternal', 'https://tailscale.com/download')
+                    }
+                  >
+                    {t('remote.tailscale.download')}
+                  </button>
+                </li>
+                <li>{t('remote.tailscale.phone')}</li>
+                <li>{t('remote.tailscale.then')}</li>
+              </ol>
+            )}
             {remote.network === 'local' && (
               <label className="field-inline">
                 <span>{t('remote.tunnel')}</span>

@@ -1,6 +1,6 @@
 // The app's environment made the one of the user's terminal, before any agent or tool starts.
 import { app } from 'electron';
-import { detectAgent, PROFILES } from '@core/agents';
+import { addInstallFolders, detectAgent, PROFILES } from '@core/agents';
 import { applyUserEnv, resolveUserEnv, shouldResolveUserEnv } from '@core/env/userEnv';
 import type { AgentAvailability } from '@shared/agents';
 import { testAgents } from './testShell';
@@ -56,6 +56,7 @@ export function agentDetector(
   let cache: Promise<AgentAvailability[]> | null = null;
   const detectAll = async () => {
     await userEnv.ready;
+    addInstallFolders();
     return Promise.all(Object.values(PROFILES).map((profile) => detectAgent(profile)));
   };
   return (refresh) => {

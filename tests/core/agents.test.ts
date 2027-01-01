@@ -130,7 +130,7 @@ describe('agent detection', () => {
   it('missing agent: the profile is unusable and explains how to install', async () => {
     const result = await detectAgent(CODEX, env());
     expect(result).toMatchObject({ profile: 'codex', status: 'missing', usable: false });
-    expect(result.installCommand).toBe('npm install -g @openai/codex');
+    expect(result.installCommand).toContain('https://chatgpt.com/codex/install.');
   });
 
   it('tested version: ok, no message', async () => {
