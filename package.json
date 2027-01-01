@@ -26,14 +26,14 @@
     "test": "vitest run",
     "test:core": "vitest run tests/core",
     "test:core:docker": "docker build --target core -t agent-controller-core . && docker run --rm agent-controller-core",
-    "test:e2e": "playwright test --config tests/e2e/playwright.config.ts",
+    "test:e2e": "node tools/in-background.mjs node_modules/@playwright/test/cli.js test --config tests/e2e/playwright.config.ts",
     "test:smoke": "vitest run --config tests/smoke/vitest.config.ts",
-    "test:smoke:app": "playwright test --config tests/smoke/playwright.config.ts",
+    "test:smoke:app": "node tools/in-background.mjs node_modules/@playwright/test/cli.js test --config tests/smoke/playwright.config.ts",
     "pack": "electron-vite build && electron-builder --dir",
     "dist": "electron-vite build && electron-builder",
-    "measure": "node tools/memory/measure.mjs",
-    "measure:load": "node tools/perf/load.mjs",
-    "measure:echo": "node tools/perf/echo.mjs"
+    "measure": "node tools/in-background.mjs tools/memory/measure.mjs",
+    "measure:load": "node tools/in-background.mjs tools/perf/load.mjs",
+    "measure:echo": "node tools/in-background.mjs tools/perf/echo.mjs"
   },
   "dependencies": {
     "@xterm/addon-serialize": "0.14.0",

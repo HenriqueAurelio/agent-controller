@@ -37,10 +37,12 @@ Para gerar as telas:
 
 ```sh
 npm run build
-EVIDENCES=1 npx playwright test --config tests/e2e/playwright.config.ts <arquivo>.spec.ts
+EVIDENCES=1 npm run test:e2e -- <arquivo>.spec.ts
 ```
 
 No PowerShell, `$env:EVIDENCES = '1'` antes do segundo comando.
+
+**As janelas dos testes não aparecem na tela.** `npm run test:e2e`, `test:smoke:app` e os `measure` passam por `tools/in-background.mjs`: no Windows, uma área de trabalho separada; no Linux, o `xvfb-run`. Não chame `npx playwright test` direto: cada janela roubaria o foco de quem está usando o computador. Para ver as janelas, `AURELIUM_VISIBLE=1`.
 
 Para o lado "antes", rode o mesmo teste sobre um build do código como estava (um `git worktree` da branch de base), com `EVIDENCES_PHASE=antes` e `EVIDENCES_DIR` apontando para a pasta `evidences/images` desta cópia.
 
