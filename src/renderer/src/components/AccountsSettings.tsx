@@ -1,9 +1,8 @@
 // Preferences → Accounts: their names, the ones left out, a new one, and what to do when one ends.
-import { useState } from 'react';
 import { ACCOUNT_NAME_LIMIT, type Account } from '@shared/accounts';
 import { AGENT_COMMAND_LIMIT } from '@shared/agents';
-import { AGENT_PROFILE_IDS, type AgentProfileId } from '@shared/session';
-import { errorMessage, PROFILE_LABEL } from '../lib/format';
+import { openConnect } from '../lib/connect';
+import { PROFILE_LABEL } from '../lib/format';
 import { useT } from '../lib/i18n';
 import { useAppState } from '../lib/store';
 import { AccountUse } from './AccountsPanel';
@@ -12,23 +11,11 @@ export function AccountsSettings() {
   const t = useT();
   const prefs = useAppState((s) => s.prefs);
   const views = useAppState((s) => s.accounts.accounts);
-  const [profile, setProfile] = useState<AgentProfileId>('claude-code');
-  const [name, setName] = useState('');
-  const [note, setNote] = useState<{ text: string; error?: boolean } | null>(null);
 
   const update = (id: string, patch: Partial<Account>) =>
     void window.api.invoke('prefs:set', {
       accounts: prefs.accounts.map((a) => (a.id === id ? { ...a, ...patch } : a)),
     });
-  const create = async () => {
-    try {
-      const made = await window.api.invoke('accounts:create', profile, name);
-      setName('');
-      setNote({ text: t('accounts.created', { name: made.name }) });
-    } catch (err) {
-      setNote({ text: errorMessage(err), error: true });
-    }
-  };
 
   return (
     <>
@@ -51,6 +38,11 @@ export function AccountsSettings() {
                   }}
                 />
                 <AccountUse account={account} />
+                {!account.signedIn && (
+                  <button type="button" onClick={() => openConnect({ accountId: account.id })}>
+                    {t('connect.start')}
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => update(account.id, { hidden: !account.hidden })}
@@ -94,41 +86,14 @@ export function AccountsSettings() {
             </li>
           ))}
         </ul>
-        <button type="button" onClick={() => void window.api.invoke('accounts:detect')}>
-          {t('accounts.detect')}
-        </button>
-      </fieldset>
-
-      <fieldset className="field">
-        <legend>{t('accounts.new')}</legend>
         <div className="field-row">
-          <select
-            aria-label={t('newSession.agent')}
-            value={profile}
-            onChange={(e) => setProfile(e.target.value as AgentProfileId)}
-          >
-            {AGENT_PROFILE_IDS.map((id) => (
-              <option key={id} value={id}>
-                {PROFILE_LABEL[id]}
-              </option>
-            ))}
-          </select>
-          <input
-            aria-label={t('accounts.newName')}
-            placeholder={t('accounts.newName')}
-            value={name}
-            maxLength={ACCOUNT_NAME_LIMIT}
-            onChange={(e) => setName(e.target.value)}
-          />
-          <button type="button" disabled={!name.trim()} onClick={() => void create()}>
-            {t('common.add')}
+          <button type="button" className="primary" onClick={() => openConnect()}>
+            {t('connect.open')}
+          </button>
+          <button type="button" onClick={() => void window.api.invoke('accounts:detect')}>
+            {t('accounts.detect')}
           </button>
         </div>
-        {note && (
-          <span className={note.error ? 'form-error' : 'muted'} role="status">
-            {note.text}
-          </span>
-        )}
       </fieldset>
 
       <fieldset className="field">

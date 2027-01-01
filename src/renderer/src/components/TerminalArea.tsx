@@ -7,6 +7,7 @@ import {
   type Ref,
 } from 'react';
 import { AUX_SCROLLBACK, auxTerminalId, type SessionView } from '@shared/session';
+import { openConnect } from '../lib/connect';
 import { useT } from '../lib/i18n';
 import { useAppState } from '../lib/store';
 import { LARGE_PASTE_EVENT, TerminalHost, type LargePasteDetail } from '../lib/terminalHost';
@@ -50,6 +51,7 @@ export function TerminalArea({ session, ids: sessionIds, onNew, ref }: Props) {
   const auxRef = useRef<TerminalHost | null>(null);
   const prefs = useAppState((s) => s.prefs);
   const isWindows = useAppState((s) => s.info.platform === 'win32');
+  const connected = useAppState((s) => s.accounts.accounts.some((a) => a.signedIn));
   const sessionId = session?.id ?? null;
   const auxOpen = session?.auxOpen === true;
   const auxPlace = prefs.layout.aux;
@@ -265,8 +267,16 @@ export function TerminalArea({ session, ids: sessionIds, onNew, ref }: Props) {
       {!session && (
         <div className="empty-state">
           <h2>{t('terminal.empty.title')}</h2>
+          {!connected && (
+            <>
+              <p>{t('connect.first')}</p>
+              <button className="primary" onClick={() => openConnect()}>
+                {t('connect.open')}
+              </button>
+            </>
+          )}
           <p>{t('terminal.empty.body')}</p>
-          <button className="primary" onClick={() => onNew()}>
+          <button className={connected ? 'primary' : ''} onClick={() => onNew()}>
             {t('terminal.empty.start')}
           </button>
         </div>

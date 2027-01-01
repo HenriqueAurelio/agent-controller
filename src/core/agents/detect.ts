@@ -1,5 +1,6 @@
 import { execFile } from 'node:child_process';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import type { AgentAvailability } from '@shared/agents';
 import { isBatchFile } from '../pty/windowsArgs';
@@ -30,6 +31,23 @@ export function findOnPath(name: string, env: NodeJS.ProcessEnv = process.env): 
     }
   }
   return null;
+}
+
+/**
+ * Adds to the PATH the folders the installers of the agents use. An agent installed with the app
+ * open is not on the PATH the app got, and the installer of Claude Code for Windows leaves the
+ * PATH to the user. They go last: what the user set comes first.
+ */
+export function addInstallFolders(env: NodeJS.ProcessEnv = process.env, home = os.homedir()): void {
+  const folders = [path.join(home, '.local', 'bin')];
+  if (process.platform === 'win32' && env.LOCALAPPDATA) {
+    folders.push(path.join(env.LOCALAPPDATA, 'Programs', 'OpenAI', 'Codex', 'bin'));
+  }
+  const name = Object.keys(env).find((key) => key.toUpperCase() === 'PATH') ?? 'PATH';
+  const current = (env[name] ?? '').split(path.delimiter).filter(Boolean);
+  const has = new Set(current.map((dir) => path.resolve(dir).toLowerCase()));
+  const missing = folders.filter((dir) => !has.has(dir.toLowerCase()) && fs.existsSync(dir));
+  if (missing.length) env[name] = [...current, ...missing].join(path.delimiter);
 }
 
 export function parseVersion(text: string): string | null {

@@ -51,7 +51,7 @@ A `v0.1.0` existe como release em rascunho, com os três instaladores, e ainda f
 
 | O quê | Para quê | Como conferir |
 |---|---|---|
-| [Claude Code](https://docs.claude.com/claude-code) e/ou [Codex CLI](https://developers.openai.com/codex/cli) | São os agentes que o app abre. Precisam estar instalados, no `PATH` e logados | `claude --version`, `codex --version` |
+| [Claude Code](https://docs.claude.com/claude-code) e/ou [Codex CLI](https://developers.openai.com/codex/cli) | São os agentes que o app abre. Se faltarem, o app instala e faz o login em [Conectar conta](#contas) | `claude --version`, `codex --version` |
 | [git](https://git-scm.com) 2.15 ou mais novo | Só para o painel "Ver mudanças" | `git --version` |
 
 ### O ambiente das sessões
@@ -130,9 +130,11 @@ Uma conta é uma pasta com o login do agente. O app acha as que já existem no c
 - **Abrir uma sessão numa conta:** clique nela, ou escolha em **+ Nova sessão**.
 - **Trocar a conta de uma sessão:** clique no nome da conta no topo dela. O agente reinicia na outra conta **com a mesma conversa**. Durante um turno, espere ele acabar.
 - **Quando a conta esgota,** uma faixa no topo da sessão diz quando ela volta e oferece **Continuar na conta…**, a que tem mais folga; o agente recebe um "Continue de onde parou". Em **Preferências → Contas** dá para deixar o app trocar sozinho, só para as contas que você marcar.
-- **Mais uma conta:** **Preferências → Contas → Nova conta**. A primeira sessão nela pede o login, feito no próprio agente. Ali também se muda o nome, esconde-se uma conta e define-se o comando dela.
+- **Conectar uma conta:** clique em **Conectar conta**, embaixo da lista, e escolha Claude ou Codex. O navegador abre, você autoriza, e a conta aparece. Se a página mostrar um código, cole-o no app. Num **computador novo** é só isso: se o agente não estiver instalado, o app mostra o comando do instalador oficial e oferece **Instalar e conectar**.
+- **Uma segunda conta do mesmo provedor** pede um nome. Na página, saia da primeira conta ou abra o link numa janela anônima.
+- **Mudar o nome, ocultar ou dar um comando próprio a uma conta:** **Preferências → Contas**.
 
-O app nunca lê o seu login. A troca é entre contas do mesmo agente, e vale conferir se os termos do provedor permitem usar mais de uma. O porquê está na [ADR 0037](adr/0037-contas-por-provedor.md).
+O app nunca lê o seu login. A troca é entre contas do mesmo agente, e vale conferir se os termos do provedor permitem usar mais de uma. O porquê está nas ADRs [0037](adr/0037-contas-por-provedor.md) e [0041](adr/0041-conectar-conta-pelo-app.md).
 
 ### Usar pelo celular
 

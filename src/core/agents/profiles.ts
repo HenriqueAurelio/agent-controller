@@ -69,7 +69,11 @@ export const CLAUDE_CODE: AgentProfile = {
   versionArgs: ['--version'],
   minVersion: '2.1.0',
   lastTestedVersion: '2.1.296',
-  installCommand: 'npm install -g @anthropic-ai/claude-code',
+  // The installers of the providers: they need neither Node nor administrator rights.
+  installCommand:
+    process.platform === 'win32'
+      ? 'irm https://claude.ai/install.ps1 | iex'
+      : 'curl -fsSL https://claude.ai/install.sh | bash',
   // "Do you want to proceed?" / "Do you want to make this edit to x?", then numbered options; a
   // number picks its option at once. Esc is "No" whether the menu has two options or three.
   permission: {
@@ -106,7 +110,10 @@ export const CODEX: AgentProfile = {
   versionArgs: ['--version'],
   minVersion: '0.158.0',
   lastTestedVersion: '0.158.0',
-  installCommand: 'npm install -g @openai/codex',
+  installCommand:
+    process.platform === 'win32'
+      ? 'irm https://chatgpt.com/codex/install.ps1 | iex'
+      : 'curl -fsSL https://chatgpt.com/codex/install.sh | sh',
   // "Would you like to run the following command?", with a letter for each option. Requests only
   // reach the app through the hooks, once they are trusted.
   permission: {

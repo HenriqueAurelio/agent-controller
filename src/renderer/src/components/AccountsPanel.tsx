@@ -1,6 +1,7 @@
 // How much of each account is spent, always in sight under the list of sessions.
 import { useEffect, useState } from 'react';
 import { LIMIT_HIGH_PCT, type AccountView } from '@shared/accounts';
+import { openConnect } from '../lib/connect';
 import { limitText } from '../lib/accounts';
 import { useT } from '../lib/i18n';
 import { useAppState } from '../lib/store';
@@ -55,7 +56,6 @@ export function AccountUse({ account }: { account: AccountView }) {
 export function AccountsPanel({ onNew }: { onNew(accountId: string): void }) {
   const t = useT();
   const accounts = useAppState((s) => s.accounts.accounts).filter((a) => !a.hidden);
-  if (!accounts.length) return null;
   return (
     <section className="accounts-panel" aria-label={t('accounts.title')}>
       <h2>{t('accounts.title')}</h2>
@@ -64,10 +64,17 @@ export function AccountsPanel({ onNew }: { onNew(accountId: string): void }) {
           <li key={account.id}>
             <button
               data-testid="account-row"
-              title={[account.login, t('accounts.newSession', { name: account.name })]
+              title={[
+                account.login,
+                account.signedIn
+                  ? t('accounts.newSession', { name: account.name })
+                  : t('connect.again', { name: account.name }),
+              ]
                 .filter(Boolean)
                 .join('\n')}
-              onClick={() => onNew(account.id)}
+              onClick={() =>
+                account.signedIn ? onNew(account.id) : openConnect({ accountId: account.id })
+              }
             >
               <span className={`account-name profile-${account.profile}`}>{account.name}</span>
               <AccountUse account={account} />
@@ -75,6 +82,9 @@ export function AccountsPanel({ onNew }: { onNew(accountId: string): void }) {
           </li>
         ))}
       </ul>
+      <button className="link-button" data-testid="connect-account" onClick={() => openConnect()}>
+        {t('connect.open')}
+      </button>
     </section>
   );
 }

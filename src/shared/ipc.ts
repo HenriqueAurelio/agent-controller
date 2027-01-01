@@ -1,6 +1,6 @@
 // IPC contract shared by main, preload and renderer.
 // This is the meeting point of the core and interface fronts: change it only together.
-import type { Account, AccountsState } from './accounts';
+import type { AccountsState, ConnectRequest, ConnectState } from './accounts';
 import type { PairingCode, RemoteState } from './remote';
 import type { AgentAvailability } from './agents';
 import type { CheckConfig, ChecksInfo } from './checks';
@@ -132,8 +132,11 @@ export interface IpcCommands {
   'accounts:get': () => AccountsState;
   /** Looks for accounts on the computer again. */
   'accounts:detect': () => AccountsState;
-  /** A folder for one more account of the provider; its first session asks for the login. */
-  'accounts:create': (profile: AgentProfileId, name: string) => Account;
+  /** Connects an account through the login of the agent; `accounts:connecting` says how it goes. */
+  'accounts:connect': (request: ConnectRequest) => void;
+  /** The code the page of the provider showed. */
+  'accounts:connectCode': (code: string) => void;
+  'accounts:connectCancel': () => void;
   /** The session goes on in another account of the same provider, with its conversation. */
   'accounts:switch': (sessionId: string, accountId: string) => void;
   'dialog:pickFolder': (defaultPath?: string) => string | null;
@@ -438,6 +441,7 @@ export interface IpcEvents {
   'voice:open': () => void;
   'remote:changed': (state: RemoteState) => void;
   'accounts:changed': (state: AccountsState) => void;
+  'accounts:connecting': (state: ConnectState | null) => void;
   'app:focusSession': (id: string) => void;
   /** The run of the checks of a session changed. */
   'checks:changed': (sessionId: string) => void;

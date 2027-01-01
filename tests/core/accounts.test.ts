@@ -377,12 +377,15 @@ describe('AccountService', () => {
   });
 
   it('creates a folder for a new account, not logged in yet', () => {
-    const made = service.create('claude-code', 'Cliente Ação');
+    const { account: made } = service.prepare('claude-code', 'Cliente Ação');
     expect(made.folder).toBe(path.join(home, '.claude-cliente-acao'));
     expect(fs.existsSync(made.folder)).toBe(true);
     expect(byName('Cliente Ação').signedIn).toBe(false);
-    expect(() => service.create('claude-code', 'cliente acao')).toThrow();
-    expect(() => service.create('claude-code', '///')).toThrow();
+    // Without a login it may be tried again; with one, the name is taken.
+    expect(service.prepare('claude-code', 'cliente acao').created).toBe(false);
+    write(path.join(made.folder, '.credentials.json'));
+    expect(() => service.prepare('claude-code', 'cliente acao')).toThrow();
+    expect(() => service.prepare('claude-code', '///')).toThrow();
   });
 });
 
