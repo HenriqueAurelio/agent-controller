@@ -11,6 +11,8 @@ import {
   setTitle,
   stop,
   tempDir,
+  openSessionTool,
+  expectTimeline,
 } from './harness';
 
 const row = (page: Page, id: string) => page.locator(`.session-item[data-session-id="${id}"]`);
@@ -56,9 +58,7 @@ test('three turns: see only what the last one changed, go back to the first and 
     for (const n of [1, 2, 3]) {
       await turn(page, id, repo, n);
       // The start and one checkpoint per turn.
-      await expect(page.locator('.timeline-button .count')).toHaveText(String(n + 1), {
-        timeout: 15_000,
-      });
+      await expectTimeline(page, String(n + 1));
     }
     const before = gitState(repo);
     expect(git(repo, 'for-each-ref', '--format=%(refname)', 'refs/agent-controller/')).toContain(
@@ -75,7 +75,7 @@ test('three turns: see only what the last one changed, go back to the first and 
     await expect.poll(() => listed(page)).toEqual(['editado.ts', 'turno3.ts']);
 
     // The timeline: a pair of turns, then back to the first.
-    await page.locator('.timeline-button').click();
+    await openSessionTool(page, '.timeline-button');
     const timeline = page.getByRole('dialog', { name: 'Linha do tempo de “Linha”' });
     await expect(timeline.locator('.timeline-label strong')).toHaveText([
       'Turno 3',
@@ -92,7 +92,7 @@ test('three turns: see only what the last one changed, go back to the first and 
     await expect(panel.getByLabel('Comparar com')).toHaveValue('checkpoint:1..2');
     await expect(panel.locator('.diff-note', { hasText: 'Só leitura' })).toBeVisible();
 
-    await page.locator('.timeline-button').click();
+    await openSessionTool(page, '.timeline-button');
     await timeline.getByRole('button', { name: 'Voltar a Turno 1' }).click();
     await expect(timeline.getByTestId('timeline-restored')).toContainText(
       'Os arquivos voltaram a “Turno 1”',
@@ -136,7 +136,7 @@ test('closing the session asks about its checkpoints, and can remove them', asyn
     const id = await createSession(page, 'Fecha', repo);
     await startPhoto(page);
     await turn(page, id, repo, 1);
-    await expect(page.locator('.timeline-button .count')).toHaveText('2', { timeout: 15_000 });
+    await expectTimeline(page, '2');
     // A stopped session closes without a question, unless it has checkpoints.
     await stop(page, 'Fecha');
     await expect(row(page, id)).toHaveAttribute('data-state', 'parada', { timeout: 15_000 });
@@ -169,6 +169,8 @@ test('outside a git repository there is no timeline', async () => {
     await createSession(page, 'Solta', folder);
     await expect(page.locator('.session-header')).toBeVisible();
     await page.waitForTimeout(1000);
+    await page.getByTestId('session-more').click();
+    await expect(page.getByTestId('menu-queue')).toBeVisible();
     await expect(page.locator('.timeline-button')).toHaveCount(0);
   } finally {
     await running.close();

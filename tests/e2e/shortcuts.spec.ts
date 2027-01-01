@@ -40,6 +40,10 @@ test('shortcuts are chosen in the preferences, used everywhere and kept', async 
   await expect(prefs.getByRole('tab', { name: 'Geral' })).toHaveAttribute('aria-selected', 'true');
   await expect(prefs.getByLabel('Tema')).toBeVisible();
   await expect(prefs.locator('.shortcut-list')).toBeHidden();
+  for (const tab of ['Contas', 'Celular']) {
+    await page.keyboard.press('ArrowRight');
+    await expect(prefs.getByRole('tab', { name: tab })).toHaveAttribute('aria-selected', 'true');
+  }
   await page.keyboard.press('ArrowRight');
   await expect(prefs.getByRole('tab', { name: 'Agentes' })).toHaveAttribute(
     'aria-selected',
@@ -249,7 +253,8 @@ test.describe('all files', () => {
     const { page } = await open();
     await createSession(page, 'Sem git', work);
 
-    await page.getByRole('button', { name: 'Arquivos', exact: true }).click();
+    await page.getByTestId('session-more').click();
+    await page.getByRole('menuitem', { name: 'Arquivos', exact: true }).click();
     const panel = page.getByRole('region', { name: 'Mudanças' });
     await expect.poll(() => paths(page)).toEqual(['notas.txt']);
     await panel.getByLabel('Ocultos').check();

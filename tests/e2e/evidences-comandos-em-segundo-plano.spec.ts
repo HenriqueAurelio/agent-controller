@@ -6,7 +6,7 @@
 // sidebar; the panel itself is new, with no "before".
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
-import { createSession, launch, makeRepo, removeDir, ROOT, tempDir } from './harness';
+import { createSession, launch, makeRepo, removeDir, ROOT, tempDir, openTool } from './harness';
 
 const PHASE = process.env.EVIDENCES_PHASE === 'antes' ? 'antes' : 'depois';
 const OUT = path.join(
@@ -46,7 +46,7 @@ test('evidences: background commands', async () => {
       await shot(page, '01-barra-lateral');
       return;
     }
-    await page.getByTestId('background-button').click();
+    await openTool(page, 'background-button');
     await shot(page, '02-painel-vazio');
 
     // The form of a new command.

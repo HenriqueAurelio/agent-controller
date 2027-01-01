@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { EMPTY_ACCOUNTS_STATE, type AccountsState } from '@shared/accounts';
 import type { AgentAvailability } from '@shared/agents';
 import type { AppInfo, SessionMetrics } from '@shared/ipc';
 import { DEFAULT_PREFERENCES, type Preferences } from '@shared/prefs';
@@ -15,6 +16,7 @@ export interface AppState {
   metrics: Record<string, SessionMetrics>;
   prefs: Preferences;
   agents: AgentAvailability[];
+  accounts: AccountsState;
   /** Folders of the latest sessions that still exist, most recent first. */
   recentFolders: string[];
   /** The session whose permission request changed before the answer reached it. */
@@ -33,6 +35,7 @@ let state: AppState = {
   metrics: {},
   prefs: DEFAULT_PREFERENCES,
   agents: [],
+  accounts: EMPTY_ACCOUNTS_STATE,
   recentFolders: [],
   permissionStale: null,
   pulls: EMPTY_PULLS_STATE,
@@ -69,16 +72,18 @@ export const store = {
     });
     api.on('metrics:update', (metrics) => set({ metrics }));
     api.on('prefs:changed', (prefs) => set({ prefs }));
+    api.on('accounts:changed', (accounts) => set({ accounts }));
     api.on('pulls:changed', (pulls) => set({ pulls }));
     api.on('background:changed', (background) => set({ background }));
-    const [info, snapshot, prefs, pulls, background] = await Promise.all([
+    const [info, snapshot, prefs, pulls, background, accounts] = await Promise.all([
       api.invoke('app:info'),
       api.invoke('sessions:list'),
       api.invoke('prefs:get'),
       api.invoke('pulls:get'),
       api.invoke('background:get'),
+      api.invoke('accounts:get'),
     ]);
-    set({ info, ...snapshot, prefs, pulls, background });
+    set({ info, ...snapshot, prefs, pulls, background, accounts });
     void store.refreshRecentFolders();
     void store.detectAgents(false);
   },

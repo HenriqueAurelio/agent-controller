@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { expect, test } from '@playwright/test';
-import { createSession, launch, removeDir, screenText, tempDir } from './harness';
+import { createSession, launch, removeDir, screenText, tempDir, openSessionTool } from './harness';
 import { configureSuggested, makeProject, turn } from './project';
 
 test('checks run when a turn ends, tell what failed, and the error goes to the agent', async () => {
@@ -33,10 +33,7 @@ test('checks run when a turn ends, tell what failed, and the error goes to the a
     await expect(badge).toHaveText('✗ 1');
     await expect(badge).toHaveAttribute('title', '1 de 2 falharam');
 
-    await page
-      .locator('.session-header')
-      .getByRole('button', { name: /^Verificações/ })
-      .click();
+    await openSessionTool(page, '.checks-button');
     dialog = page.getByRole('dialog', { name: 'Verificações' });
     const run = dialog.getByTestId('checks-run');
     await expect(run).toContainText('1 de 2 falharam');
@@ -68,10 +65,7 @@ test('checks run when a turn ends, tell what failed, and the error goes to the a
     const again = await launch(userData);
     try {
       await again.page.locator('.session-item', { hasText: 'Projeto' }).click();
-      await again.page
-        .locator('.session-header')
-        .getByRole('button', { name: /^Verificações/ })
-        .click();
+      await openSessionTool(again.page, '.checks-button');
       const reopened = again.page.getByRole('dialog', { name: 'Verificações' });
       await expect(reopened.getByLabel('Comando da verificação 2')).toHaveValue('npm test');
       await expect(reopened).toContainText('Ainda não rodou nesta sessão.');
@@ -108,10 +102,7 @@ test('a run is cancelled when the agent goes back to work', async () => {
     // The second turn cancels the first run and, having changed a file, starts a new one.
     await expect(badge).toHaveAttribute('data-checks', 'running', { timeout: 30_000 });
 
-    await page
-      .locator('.session-header')
-      .getByRole('button', { name: /^Verificações/ })
-      .click();
+    await openSessionTool(page, '.checks-button');
     const opened = page.getByRole('dialog', { name: 'Verificações' });
     await opened.getByRole('button', { name: 'Cancelar a rodada' }).click();
     await expect(badge).toHaveAttribute('data-checks', 'cancelled');

@@ -3,6 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import type { SessionUsage } from '@shared/session';
 import { asRecord } from './adapter';
+import { claudeHit, codexHit, codexLimits } from './limits';
 
 /**
  * Reads the conversation file an agent writes (one JSON object per line) and keeps what it says
@@ -19,7 +20,8 @@ const num = (value: unknown): number => (typeof value === 'number' && value >= 0
 
 function parse(text: string): Record<string, unknown> | null {
   // Cheap filter first: most lines are messages and tool output with no usage at all.
-  if (!text.includes('usage') && !text.includes('token_count')) return null;
+  if (!text.includes('usage') && !text.includes('"rate_limit"') && !text.includes('token_count'))
+    return null;
   return safeParse(text);
 }
 
@@ -38,6 +40,17 @@ export function claudeContextWindow(model: string): number | null {
   return null;
 }
 
+/** A conversation whose first request was already refused. */
+const NO_USAGE: SessionUsage = {
+  inputTokens: 0,
+  cacheReadTokens: 0,
+  outputTokens: 0,
+  contextTokens: 0,
+  contextWindow: null,
+  model: null,
+  planUsedPct: null,
+};
+
 /**
  * Claude Code's transcript (`~/.claude/projects/<folder>/<session>.jsonl`). Each content block of
  * an answer is a line of its own, all carrying the same `message.id` and the same `usage`, so a
@@ -50,6 +63,11 @@ export function claudeUsageReader(): UsageReader {
     line(text) {
       const record = parse(text);
       if (!record || record.type !== 'assistant' || record.isSidechain === true) return;
+      const hit = claudeHit(record);
+      if (hit) {
+        usage = { ...(usage ?? NO_USAGE), limitHit: hit };
+        return;
+      }
       const message = asRecord(record.message);
       const raw = asRecord(message.usage);
       if (!('input_tokens' in raw)) return;
@@ -99,6 +117,8 @@ export function codexUsageReader(): UsageReader {
       const cached = num(total.cached_input_tokens);
       const primary = asRecord(asRecord(payload.rate_limits).primary);
       const window = num(info.model_context_window);
+      const limits = codexLimits(payload.rate_limits, record?.timestamp);
+      const limitHit = codexHit(limits);
       usage = {
         inputTokens: Math.max(0, num(total.input_tokens) - cached),
         cacheReadTokens: cached,
@@ -107,6 +127,8 @@ export function codexUsageReader(): UsageReader {
         contextWindow: window || null,
         model,
         planUsedPct: typeof primary.used_percent === 'number' ? primary.used_percent : null,
+        ...(limits && { limits }),
+        ...(limitHit && { limitHit }),
       };
     },
     snapshot: () => usage,

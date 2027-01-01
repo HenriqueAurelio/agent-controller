@@ -1,16 +1,8 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { app, dialog, type BrowserWindow } from 'electron';
-import {
-  buildLaunchCommand,
-  findOnPath,
-  getProfile,
-  interactiveShell,
-  shellCommandLine,
-  wrapInShell,
-} from '@core/agents';
-import type { LaunchCommand, LaunchConversation } from '@core/agents';
+import { app } from 'electron';
+import { interactiveShell, shellCommandLine } from '@core/agents';
 import { CheckService } from '@core/checks/CheckService';
 import { ChangesService } from '@core/git/ChangesService';
 import { CheckpointService } from '@core/git/CheckpointService';
@@ -34,6 +26,7 @@ import { defaultWorktreesFolder } from '@core/git/WorktreeService';
 import { PromptQueue } from '@core/prompts/PromptQueue';
 import { PtyManager } from '@core/pty/PtyManager';
 import { NotificationPolicy, type NotificationRequest } from '@core/sessions/NotificationPolicy';
+import { FirstPrompts } from '@core/sessions/FirstPrompts';
 import { SessionManager } from '@core/sessions/SessionManager';
 import { turnEdge } from '@core/sessions/turns';
 import { installAgentctl } from '@core/signals/agentctlInstall';
@@ -56,15 +49,20 @@ import { expandForSession } from './expandForSession';
 import { showNotice, showNotification } from './notifications';
 import { startFallback } from './fallback';
 import { startPullWatch } from './pullWatch';
-import { applicationIcon, createMainWindow, saveWindowState } from './window';
+import { MainWindow } from './mainWindow';
+import { startRemote } from './remote';
+import { voiceKey } from './voice';
+import { applicationIcon, saveWindowState } from './window';
 import { registerAppImage } from './linuxDesktop';
-import { TEST_SHELL, testAuxShell, testShell } from './testShell';
+import { TEST_SHELL, testAuxShell } from './testShell';
 import { agentDetector, UserEnvironment } from './userEnv';
 import { installCli, writeDiscovery } from '@core/control/cliInstall';
 import { ControlServer } from '@core/control/ControlServer';
 import { ControlService } from '@core/control/ControlService';
 import { rememberFolder } from '@core/store/recentFolders';
 import { startUsage } from './usage';
+import { startAccounts } from './accounts';
+import { createLauncher } from './launch';
 
 function resourcesPath(...parts: string[]): string {
   return app.isPackaged
@@ -123,25 +121,13 @@ export async function startApp(): Promise<void> {
     isKnownSession: (id) => manager.has(id),
   });
 
-  const resolveLaunch = (session: Session, conversation?: LaunchConversation): LaunchCommand => {
-    // The command of the session, or the one the preferences give its agent.
-    const command = session.command || data.prefs.agentCommands[session.profile];
-    if (TEST_SHELL) return testShell(session, hookServer.socketPath, command);
-    const profile = getProfile(session.profile);
-    const context = { agentctl, dataDirectory: userData, socketPath: hookServer.socketPath };
-    // The shell of the user is who finds a command of theirs: the agent need not be on the PATH.
-    if (command) {
-      return wrapInShell(buildLaunchCommand(profile, session, context, conversation), command);
-    }
-    const executablePath = findOnPath(profile.executable);
-    if (!executablePath) {
-      throw new UserError('agent.missing', {
-        name: profile.displayName,
-        command: profile.installCommand,
-      });
-    }
-    return buildLaunchCommand(profile, session, { ...context, executablePath }, conversation);
-  };
+  const resolveLaunch = createLauncher({
+    data,
+    agentctl,
+    userData,
+    socketPath: hookServer.socketPath,
+    accounts: () => accounts,
+  });
 
   const persist = (
     sessions: Session[],
@@ -173,11 +159,31 @@ export async function startApp(): Promise<void> {
   // Set once the command line is ready, further down; the language of its words follows the app.
   let writeCliDiscovery = () => {};
 
-  let window: BrowserWindow | null = null;
+  const main: MainWindow = new MainWindow({
+    data,
+    manager,
+    testMode: TEST_SHELL,
+    unsavedFile: () => unsavedFile,
+    shutdown: () => void shutdown(),
+    onOpened: (window) => {
+      window.on('closed', () => (unsavedFile = null));
+      // Fast mode counts as working once the window has been up for a while.
+      window.webContents.once('did-finish-load', () => {
+        setTimeout(() => {
+          if (!closing && gpuMode === 'fast') confirmHealthy(userData);
+        }, 5000).unref();
+      });
+      window.webContents.on('render-process-gone', (_event, details) => {
+        // With the GPU in the main process, a renderer lost to a graphics fault is the warning.
+        if (gpuMode === 'fast' && details.reason === 'crashed') {
+          reportGpuFailure(userData, app.getVersion());
+        }
+      });
+    },
+  });
   const send: IpcContext['send'] = (channel, ...args) => {
-    if (window && !window.isDestroyed() && !window.webContents.isDestroyed()) {
-      window.webContents.send(channel, ...args);
-    }
+    const contents = main.get()?.webContents;
+    if (contents && !contents.isDestroyed()) contents.send(channel, ...args);
   };
 
   // Sessions in other copies of the same repository that change the same files. It looks again
@@ -247,11 +253,8 @@ export async function startApp(): Promise<void> {
 
   const notifications = new NotificationPolicy();
   const openSession = (sessionId: string) => {
-    if (!window || window.isDestroyed()) return;
-    if (window.isMinimized()) window.restore();
-    window.show();
-    window.focus();
     manager.select(sessionId);
+    main.show();
     send('app:focusSession', sessionId);
   };
   // The same notices on the phone (ADR 0033): only the title and the short line.
@@ -264,11 +267,23 @@ export async function startApp(): Promise<void> {
   const pushPhone = (title: string, body: string) => {
     const settings = data.prefs.phone;
     if (settings.provider === 'off') return;
-    if (settings.onlyWhenAway && window && !window.isDestroyed() && window.isFocused()) return;
+    if (settings.onlyWhenAway && main.isFocused) return;
     void sendPhone(title, body).then((error) => {
       if (error) console.error('Falha ao avisar no celular:', error);
     });
   };
+  const prompts = new FirstPrompts({ manager });
+  const accounts = startAccounts({
+    data,
+    manager,
+    prompts,
+    hooks: hookServer,
+    userData,
+    testMode: TEST_SHELL,
+    send,
+    reveal: openSession,
+    pushPhone,
+  });
   const notify = (request: NotificationRequest) => {
     pushPhone(request.title, request.body);
     notifyHere(request);
@@ -441,6 +456,17 @@ export async function startApp(): Promise<void> {
   });
 
   const detectAgents = agentDetector(userEnv, TEST_SHELL);
+  const remote = startRemote({
+    data,
+    manager,
+    prompts,
+    accounts,
+    changes,
+    userData,
+    computer: TEST_SHELL ? 'Meu computador' : os.hostname(),
+    detectAgents,
+    send,
+  });
 
   // The cards that become sessions; a card's column is read from its session (ADR 0025).
   const tasks = new TaskBoard({
@@ -471,10 +497,11 @@ export async function startApp(): Promise<void> {
   startFallback({
     data,
     manager,
+    prompts,
     changes,
     userData,
     testMode: TEST_SHELL,
-    getWindow: () => window,
+    getWindow: () => main.get(),
   });
 
   const reviewer = new ReviewerService({
@@ -528,7 +555,7 @@ export async function startApp(): Promise<void> {
     testMode: TEST_SHELL,
     send,
     pushPhone,
-    getWindow: () => window,
+    getWindow: () => main.get(),
     manager,
     queue,
   });
@@ -545,7 +572,7 @@ export async function startApp(): Promise<void> {
 
   // The preview of a local page, over the place of the terminal (ADR 0031).
   const preview = new Preview(
-    () => window,
+    () => main.get(),
     (state) => send('preview:changed', state),
   );
   background.on('data', (id, chunk) => send('background:data', id, chunk));
@@ -558,10 +585,7 @@ export async function startApp(): Promise<void> {
         silent: !data.prefs.notifySound,
       },
       () => {
-        if (!window || window.isDestroyed()) return;
-        if (window.isMinimized()) window.restore();
-        window.show();
-        window.focus();
+        main.show();
         send('background:focus', command.id);
       },
     );
@@ -569,6 +593,10 @@ export async function startApp(): Promise<void> {
 
   registerIpc({
     manager,
+    accounts,
+    remote,
+    prompts,
+    quit: () => main.quit(),
     changes,
     checks,
     checkpoints,
@@ -592,7 +620,7 @@ export async function startApp(): Promise<void> {
     testMode: TEST_SHELL,
     gpuMode,
     detectAgents,
-    getWindow: () => window,
+    getWindow: () => main.get(),
     setUnsaved: (file) => {
       unsavedFile = file;
     },
@@ -606,10 +634,18 @@ export async function startApp(): Promise<void> {
       background.configure(prefs.background);
       manager.flushPersist();
       send('prefs:changed', prefs);
+      accounts.refresh();
+      remote.configure();
+      main.updateTray();
+      updateVoiceKey();
       writeCliDiscovery();
     },
   });
 
+  const updateVoiceKey = voiceKey(data, TEST_SHELL, () => {
+    main.show();
+    send('voice:open');
+  });
   let closing = false;
   let reopenAfterClosing = false;
   let unsavedFile: string | null = null;
@@ -624,6 +660,7 @@ export async function startApp(): Promise<void> {
   });
   const control = new ControlService({
     sessions: manager,
+    prompts,
     create: async ({ name, cwd, profile }) => {
       const folder = path.resolve(cwd);
       const isFolder = await fs.promises.stat(folder).then(
@@ -659,28 +696,6 @@ export async function startApp(): Promise<void> {
     });
   writeCliDiscovery();
 
-  /**
-   * A yes/no question before closing. In test mode there is nobody to answer a native dialog:
-   * the answer comes from AGENT_CONTROLLER_TEST_DIALOGS (default: yes) and the question is
-   * recorded, so the tests can check that it was asked.
-   */
-  const confirmClose = (message: string, detail: string, yes: string): boolean => {
-    if (TEST_SHELL) {
-      const asked = ((globalThis as Record<string, unknown>).__closeQuestions ??= []) as string[];
-      asked.push(`${message}\n${detail}`);
-      return process.env.AGENT_CONTROLLER_TEST_DIALOGS !== 'cancel';
-    }
-    const choice = dialog.showMessageBoxSync(window!, {
-      type: 'warning',
-      buttons: [yes, t('common.cancel')],
-      defaultId: 1,
-      cancelId: 1,
-      title: t('main.close.title'),
-      message,
-      detail,
-    });
-    return choice === 0;
-  };
   const shutdown = async () => {
     closing = true;
     metrics.stop();
@@ -695,7 +710,9 @@ export async function startApp(): Promise<void> {
     checks.dispose();
     // Every background command ends with the app: no proxy is left holding a port.
     await background.dispose();
-    if (window && !window.isDestroyed()) saveWindowState(window, data.window);
+    const window = main.get();
+    if (window) saveWindowState(window, data.window);
+    await remote.dispose();
     // Every agent, and whatever it started, ends with the app (ADR 0006).
     await manager.dispose();
     await hookServer.close();
@@ -713,66 +730,18 @@ export async function startApp(): Promise<void> {
     app.exit(0);
   };
 
-  const openWindow = () => {
-    window = createMainWindow(data.window);
-    window.on('focus', () => manager.setWindowFocused(true));
-    window.on('blur', () => manager.setWindowFocused(false));
-    manager.setWindowFocused(window.isFocused());
-    window.on('close', (event) => {
-      if (closing) return;
-      event.preventDefault();
-      if (
-        unsavedFile &&
-        !confirmClose(
-          t('main.close.unsaved'),
-          t('main.close.unsavedDetail', { file: unsavedFile }),
-          t('main.close.discard'),
-        )
-      ) {
-        return;
-      }
-      const running = manager.runningSessions();
-      if (
-        running.length > 0 &&
-        !confirmClose(
-          running.length === 1
-            ? t('main.close.runningOne')
-            : t('main.close.runningMany', { count: running.length }),
-          running.map((s) => `• ${s.name} (${getProfile(s.profile).displayName})`).join('\n'),
-          t('app.closeSession.confirm'),
-        )
-      ) {
-        return;
-      }
-      window?.hide();
-      void shutdown();
-    });
-  };
-
-  openWindow();
+  main.open();
+  updateVoiceKey();
   metrics.start();
   pulls.start();
   // The ones left on start with the app.
   background.configure(data.prefs.background);
 
-  // Fast mode counts as working once the window has been up for a while.
-  window!.webContents.once('did-finish-load', () => {
-    setTimeout(() => {
-      if (!closing && gpuMode === 'fast') confirmHealthy(userData);
-    }, 5000).unref();
-  });
   app.on('child-process-gone', (_event, details) => {
     if (details.type === 'GPU' && details.reason !== 'clean-exit' && details.reason !== 'killed') {
       reportGpuFailure(userData, app.getVersion());
     }
   });
-  window!.webContents.on('render-process-gone', (_event, details) => {
-    // With the GPU in the main process, a renderer lost to a graphics fault is the warning.
-    if (gpuMode === 'fast' && details.reason === 'crashed') {
-      reportGpuFailure(userData, app.getVersion());
-    }
-  });
-
   app.on('second-instance', () => {
     // Opened again while closing: this window would come back only to vanish with the process, and
     // the new instance has already given way. The app starts again once this one is gone.
@@ -780,12 +749,16 @@ export async function startApp(): Promise<void> {
       reopenAfterClosing = true;
       return;
     }
-    if (!window || window.isDestroyed()) return;
-    if (window.isMinimized()) window.restore();
-    window.show();
-    window.focus();
+    main.show();
+  });
+  app.on('before-quit', (event) => {
+    // Asked from outside (the system is ending): with no window to hold it, the agents still
+    // have to end with the app.
+    if (closing || !data.prefs.keepRunning) return;
+    event.preventDefault();
+    void shutdown();
   });
   app.on('window-all-closed', () => {
-    if (!closing) void shutdown();
+    if (!closing && !data.prefs.keepRunning) void shutdown();
   });
 }

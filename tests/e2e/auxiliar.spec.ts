@@ -48,13 +48,10 @@ test('the side terminal runs commands in the folder of the session, apart from t
     await expect.poll(() => screenText(page, id), { timeout: 20_000 }).toContain('no-agente');
     expect(await screenText(page, auxId(id))).not.toContain('no-agente');
 
-    // The header button closes it, and the palette opens it again.
+    // The menu of the header closes it, and the palette opens it again.
     const header = page.locator('.session-header');
-    await expect(header.getByRole('button', { name: 'Terminal', exact: true })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
-    await header.getByRole('button', { name: 'Terminal', exact: true }).click();
+    await header.getByTestId('session-more').click();
+    await page.getByRole('menuitem', { name: 'Terminal', exact: true }).click();
     await expect(pane).toBeHidden();
     await page.keyboard.press('Control+Shift+P');
     const palette = page.getByRole('dialog', { name: 'Paleta de comandos' });

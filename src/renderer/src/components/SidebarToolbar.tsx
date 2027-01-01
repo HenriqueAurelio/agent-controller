@@ -1,6 +1,7 @@
 import { hint } from '../lib/format';
 import { useT } from '../lib/i18n';
 import { useAppState } from '../lib/store';
+import { Menu } from './Menu';
 
 /** The screens shown in place of the terminal, one at a time. Each is also a shortcut action. */
 export type MainView = 'overview' | 'board' | 'pulls' | 'background' | 'usage';
@@ -8,116 +9,91 @@ export type MainView = 'overview' | 'board' | 'pulls' | 'background' | 'usage';
 interface Props {
   view: MainView | null;
   onView(view: MainView): void;
+  onNew(): void;
+  onVoice(): void;
   /** Without a group, asks for a new one. */
   onNewGroup(): void;
-  onPreferences(): void;
 }
 
-/** The top of the list of sessions: the panels, a new group, the preferences. */
-export function SidebarToolbar({ view, onView, onNewGroup, onPreferences }: Props) {
+/** The top of the list of sessions: a new one, and everything else by name in a menu. */
+export function SidebarToolbar({ view, onView, onNew, onVoice, onNewGroup }: Props) {
   const t = useT();
   const shortcuts = useAppState((s) => s.prefs.shortcuts);
   // Background commands: how many run, and how many fell by themselves.
-  const backgroundRunning = useAppState(
+  const running = useAppState(
     (s) => Object.values(s.background.runs).filter((r) => r.status === 'running').length,
   );
-  const backgroundFell = useAppState(
+  const fell = useAppState(
     (s) =>
       Object.values(s.background.runs).filter((r) => r.status === 'exited' || r.status === 'failed')
         .length,
   );
-  // My pull requests whose pipeline failed: the button of the panel shows how many.
-  const failingPulls = useAppState(
+  // My pull requests whose pipeline failed.
+  const failing = useAppState(
     (s) => s.pulls.pulls.filter((p) => p.mine && p.pipeline.state === 'failure').length,
   );
+  const badge = (count: number, testId: string) =>
+    count > 0 && (
+      <span className="pulls-badge" data-testid={testId}>
+        {count}
+      </span>
+    );
+  const item = (id: MainView, icon: string, label: string, extra = {}) => ({
+    id,
+    icon,
+    label,
+    title: hint(t(`${id}.open`), shortcuts[id][0]),
+    active: view === id,
+    testId: `${id}-button`,
+    onSelect: () => onView(id),
+    ...extra,
+  });
   return (
     <div className="sidebar-header">
-      <span className="sidebar-title">{t('common.sessions')}</span>
-      <span className="spacer" />
       <button
-        className={`icon-button ${view === 'overview' ? 'active' : ''}`}
-        title={hint(t('overview.open'), shortcuts.overview[0])}
-        aria-label={t('overview.open')}
-        aria-pressed={view === 'overview'}
-        data-testid="overview-button"
-        onClick={() => onView('overview')}
+        className="primary new-session-button"
+        onClick={onNew}
+        title={hint(t('shortcut.newSession'), shortcuts.newSession[0])}
       >
-        ▦
+        {t('sidebar.new')}
       </button>
       <button
-        className={`icon-button ${view === 'board' ? 'active' : ''}`}
-        title={hint(t('board.open'), shortcuts.board[0])}
-        aria-label={t('board.open')}
-        aria-pressed={view === 'board'}
-        data-testid="board-button"
-        onClick={() => onView('board')}
+        className="voice-button"
+        data-testid="voice-button"
+        aria-label={t('shortcut.voice')}
+        title={hint(t('shortcut.voice'), shortcuts.voice[0])}
+        onClick={onVoice}
       >
-        ☷
+        <span aria-hidden="true">🎤</span>
       </button>
-      <button
-        className={`icon-button pulls-button ${view === 'pulls' ? 'active' : ''}`}
-        title={hint(t('pulls.open'), shortcuts.pulls[0])}
-        aria-label={t('pulls.open')}
-        aria-pressed={view === 'pulls'}
-        data-testid="pulls-button"
-        onClick={() => onView('pulls')}
+      <Menu
+        label={t('menu.more')}
+        testId="more-menu"
+        className={`more-button ${view ? 'active' : ''}`}
+        items={[
+          item('overview', '▦', t('menu.overview')),
+          item('pulls', '⇄', t('menu.pulls'), {
+            note: badge(failing, 'pulls-badge') || undefined,
+          }),
+          item('usage', '$', t('menu.usage')),
+          item('board', '☷', t('menu.board')),
+          item('background', '▶', t('menu.background'), {
+            note: badge(fell, 'background-badge') || (running > 0 ? running : undefined),
+          }),
+          {
+            id: 'group',
+            icon: '⊞',
+            label: t('menu.newGroup'),
+            title: t('sidebar.newGroup'),
+            testId: 'new-group-button',
+            separated: true,
+            onSelect: onNewGroup,
+          },
+        ]}
       >
-        ⇄
-        {failingPulls > 0 && (
-          <span className="pulls-badge" data-testid="pulls-badge">
-            {failingPulls}
-          </span>
-        )}
-      </button>
-      <button
-        className={`icon-button pulls-button ${view === 'background' ? 'active' : ''}`}
-        title={hint(
-          backgroundRunning > 0
-            ? t('background.openRunning', { count: backgroundRunning })
-            : t('background.open'),
-          shortcuts.background[0],
-        )}
-        aria-label={t('background.open')}
-        aria-pressed={view === 'background'}
-        data-testid="background-button"
-        data-running={backgroundRunning}
-        onClick={() => onView('background')}
-      >
-        ▶
-        {backgroundFell > 0 ? (
-          <span className="pulls-badge" data-testid="background-badge">
-            {backgroundFell}
-          </span>
-        ) : (
-          backgroundRunning > 0 && <span className="background-dot" aria-hidden="true" />
-        )}
-      </button>
-      <button
-        className={`icon-button pulls-button ${view === 'usage' ? 'active' : ''}`}
-        title={hint(t('usage.open'), shortcuts.usage[0])}
-        aria-label={t('usage.open')}
-        aria-pressed={view === 'usage'}
-        data-testid="usage-button"
-        onClick={() => onView('usage')}
-      >
-        $
-      </button>
-      <button
-        className="icon-button group-add-button"
-        title={t('sidebar.newGroup')}
-        aria-label={t('sidebar.newGroup')}
-        data-testid="new-group-button"
-        onClick={onNewGroup}
-      >
-        ⊞
-      </button>
-      <button
-        className="icon-button"
-        title={hint(t('shortcut.preferences'), shortcuts.preferences[0])}
-        onClick={onPreferences}
-      >
-        ⚙
-      </button>
+        <span aria-hidden="true">⋯</span>
+        {badge(failing + fell, 'more-badge')}
+      </Menu>
     </div>
   );
 }

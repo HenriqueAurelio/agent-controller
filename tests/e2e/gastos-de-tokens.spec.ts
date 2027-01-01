@@ -1,7 +1,15 @@
 import path from 'node:path';
 import { expect, test } from '@playwright/test';
 import { writeTranscript } from './gastos-helpers';
-import { createSession, launch, removeDir, ROOT, runInTerminal, tempDir } from './harness';
+import {
+  createSession,
+  launch,
+  removeDir,
+  ROOT,
+  runInTerminal,
+  tempDir,
+  openTool,
+} from './harness';
 
 const SEND_HOOK = path.join(ROOT, 'tests', 'fixtures', 'send-hook.cjs');
 
@@ -27,7 +35,7 @@ test('the spend screen ranks sessions, models and parts, and keeps closed sessio
     ]);
     await runInTerminal(page, docs, `node "${SEND_HOOK}" Stop "${docsFile}"`, 'hook Stop enviado');
 
-    await page.getByTestId('usage-button').click();
+    await openTool(page, 'usage-button');
     const view = page.getByTestId('usage-view');
     await expect(view).toBeVisible();
     await expect(view.getByTestId('usage-total-cost')).toContainText(/7[.,]00/);
@@ -56,7 +64,7 @@ test('the spend screen ranks sessions, models and parts, and keeps closed sessio
     // Closing it picks another session, which takes the screen away, as with the other screens.
     await page.evaluate((id) => window.api.invoke('sessions:remove', id), docs);
     await expect(view).toBeHidden();
-    await page.getByTestId('usage-button').click();
+    await openTool(page, 'usage-button');
     await expect(sessions.nth(1)).toContainText('fechada');
     await view.getByTestId('usage-clear-closed').click();
     await expect(sessions).toHaveCount(1);

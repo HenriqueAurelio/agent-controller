@@ -8,7 +8,16 @@ import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { fakeGitHubEnv, startFakeGitHub, type FakePull } from './fake-github';
 import { fakeGitLabEnv, startFakeGitLab, type FakeMergeRequest } from './fake-gitlab';
-import { createSession, git, launch, makeRepo, removeDir, ROOT, tempDir } from './harness';
+import {
+  createSession,
+  git,
+  launch,
+  makeRepo,
+  removeDir,
+  ROOT,
+  tempDir,
+  openTool,
+} from './harness';
 
 const PHASE = process.env.EVIDENCES_PHASE === 'antes' ? 'antes' : 'depois';
 const OUT = path.join(
@@ -128,7 +137,7 @@ test('evidences: pull requests and pipelines', async () => {
       await shot(page, '01-barra-lateral');
       return;
     }
-    await page.getByTestId('pulls-button').click();
+    await openTool(page, 'pulls-button');
     const box = page.getByTestId('pulls-repos-input-github');
     await box.fill('acme/api, https://github.com/acme/web');
     await box.press('Enter');
@@ -143,12 +152,12 @@ test('evidences: pull requests and pipelines', async () => {
     await page.getByTestId('pulls-repos-button').click();
     await page.getByTestId('pulls-tab-mine').click();
     await expect(view.getByTestId('pull-row')).toHaveCount(2);
-    await expect(page.getByTestId('pulls-badge')).toHaveText('1');
+    await expect(page.getByTestId('more-badge')).toHaveText('1');
     // The same screen as before: the terminal of the session, with the list beside it.
-    await page.getByTestId('pulls-button').click();
+    await openTool(page, 'pulls-button');
     await expect(view).toBeHidden();
     await shot(page, '01-barra-lateral');
-    await page.getByTestId('pulls-button').click();
+    await openTool(page, 'pulls-button');
     await page.getByTestId('pulls-tab-mine').click();
     await shot(page, '02-meus-prs');
 
@@ -248,7 +257,7 @@ test('evidences: GitLab next to GitHub', async () => {
   try {
     await page.setViewportSize({ width: 1280, height: 760 });
     await createSession(page, 'Estoque · reserva', repo);
-    await page.getByTestId('pulls-button').click();
+    await openTool(page, 'pulls-button');
     const box = page.getByTestId('pulls-repos-input-gitlab');
     await box.fill(
       'acme/api, https://gitlab.com/time/estoque/-/merge_requests/42, git@gitlab.com:time/plataforma/pagamentos.git',

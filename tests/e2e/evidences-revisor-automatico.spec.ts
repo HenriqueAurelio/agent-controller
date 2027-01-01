@@ -16,6 +16,7 @@ import {
   screenText,
   setTitle,
   tempDir,
+  openSessionTool,
 } from './harness';
 
 const PHASE = process.env.EVIDENCES_PHASE === 'antes' ? 'antes' : 'depois';
@@ -80,7 +81,7 @@ test('evidences: the automatic reviewer', async () => {
 
     // 01: where the reviewer is chosen. Before: the header of the session, with nothing for it.
     if (AFTER) {
-      await page.getByTestId('reviewer-button').click();
+      await openSessionTool(page, '.reviewer-button');
       await expect(page.getByTestId('reviewer-dialog')).toBeVisible();
     }
     await shot('01-ligar-revisor');
@@ -131,7 +132,7 @@ test('evidences: the automatic reviewer', async () => {
     // 03: the observations, two of them marked. Before: nowhere to see them; the user would read
     // the terminal of another session.
     if (AFTER) {
-      await page.getByTestId('reviewer-button').click();
+      await openSessionTool(page, '.reviewer-button');
       const dialog = page.getByRole('dialog', { name: 'Revisor de “api-pagamentos”' });
       await expect(dialog.getByTestId('review-item')).toHaveCount(4);
       await dialog.getByTestId('review-item').nth(0).check();

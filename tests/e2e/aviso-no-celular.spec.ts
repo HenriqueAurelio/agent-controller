@@ -42,6 +42,7 @@ test('ntfy is set up in the preferences and the test notice reaches the server',
   try {
     await page.keyboard.press('Control+,');
     const prefs = page.getByRole('dialog', { name: 'Preferências' });
+    await prefs.getByRole('tab', { name: 'Celular' }).click();
     const phone = prefs.getByTestId('phone-settings');
     await expect(phone).toBeVisible();
     await expect(phone.getByTestId('phone-test')).toHaveCount(0);

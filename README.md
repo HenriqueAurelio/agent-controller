@@ -28,6 +28,9 @@ Ele **não é uma IDE**: para escrever código à mão, use o seu editor. Cada a
 | Área | O que já existe |
 |---|---|
 | Sessões | Claude Code e Codex em terminais reais, grupos por repositório, comando próprio por sessão (aliases e funções do seu shell), pastas recentes e favoritas, arrastar pasta para abrir; painel geral com todas as sessões numa grade; quadro de tarefas (cartões que viram sessões e andam sozinhos pelas colunas); revisor automático (uma segunda sessão lê cada turno e devolve observações); fluxos entre sessões (regras "quando A terminar, mandar isto para B", com aprovação e limite de voltas) |
+| Contas | Várias contas de cada provedor, com o uso de 5 horas e da semana à vista; quando uma esgota, a sessão continua em outra com a mesma conversa |
+| Celular | As sessões no navegador do celular: conversa, mudanças, terminal, responder, permitir, criar sessão; continuam com a janela do computador fechada |
+| Voz | Pedidos falados, no computador e no celular, mostrados antes de ir |
 | Estado e avisos | Estado de cada sessão pelos sinais do próprio agente, notificação do sistema, contador de "aguardando" no título da janela, pedidos de permissão respondidos pela barra lateral ou pela notificação |
 | Gastos | Tela de gastos de tokens: custo estimado e tokens por sessão (inclusive as fechadas), por tarefa, por modelo, por parte do trabalho (terminal, editar, ler, subagentes…) e por dia |
 | Isolamento | Cópia isolada por sessão (git worktree), com comando de preparo e limpeza; aviso quando sessões em cópias diferentes mudam o mesmo arquivo, com "provável conflito" quando as linhas se cruzam |
@@ -40,7 +43,7 @@ Ele **não é uma IDE**: para escrever código à mão, use o seu editor. Cada a
 | Terminal | Links com `Ctrl+clique` (`arquivo:linha` abre o editor do painel na linha, `http://…` abre o navegador), terminal auxiliar por sessão, layout configurável, atalhos editáveis e uso completo sem mouse |
 | Interface | Português, inglês e espanhol |
 
-**Próximos passos**, nesta ordem: contas de cada provedor com o uso à vista, interface mais simples, sessões que continuam com a janela fechada, uso pelo celular e comando por voz. O estado de cada um está em [`docs/proximas-versoes.md`](docs/proximas-versoes.md).
+**Próximos passos:** o estado de cada item do rumo atual está em [`docs/proximas-versoes.md`](docs/proximas-versoes.md).
 
 A `v0.1.0` existe como release em rascunho, com os três instaladores, e ainda falta testá-la numa máquina limpa antes de publicar. O que falta está em [`docs/pendencias/primeira-release.md`](docs/pendencias/primeira-release.md).
 
@@ -99,8 +102,8 @@ Não há atualização automática no v1: para atualizar, instale a versão nova
 2. Escolha a **pasta** onde o agente vai trabalhar e dê um **nome** à sessão. O campo já vem com a pasta da última sessão, e as **recentes** ficam logo abaixo, a um clique. Em **Preferências → Agentes → Sessões** dá para fixar uma pasta inicial.
 
    A **☆** ao lado do campo guarda a pasta nos **favoritos**; elas aparecem primeiro, acima das recentes, toda vez que você cria uma sessão ou troca a pasta de uma. A lista também é editada em **Preferências → Agentes → Sessões**.
-3. Escolha o **agente**: Claude Code ou Codex. Um agente que não está instalado aparece desabilitado, com a instrução de instalação.
-4. Se quiser, informe o **comando** que a sessão roda no lugar do agente (veja "Comando do agente", abaixo). Vazio, roda o próprio agente.
+3. Escolha o **agente**: Claude Code ou Codex. Quem tem mais de uma conta escolhe direto a [conta](#contas). Um agente que não está instalado aparece desabilitado, com a instrução de instalação.
+4. Em **Mais opções** ficam o que nem sempre se usa: o **comando** que a sessão roda no lugar do agente (veja "Comando do agente", abaixo), a cópia isolada e o grupo.
 5. **Criar e iniciar** abre o agente no terminal da sessão.
 
 Daí em diante é o agente de sempre: digite o prompt no terminal.
@@ -113,11 +116,62 @@ Outros caminhos para o mesmo lugar:
 - **Trocar a pasta** de uma sessão que já existe: clique no caminho no topo da sessão, ou use a paleta de comandos. O agente trabalha na pasta em que foi aberto; se estiver rodando, o app avisa, encerra e abre de novo na nova pasta, numa conversa nova.
 - **Parar e iniciar o agente** não tem botão: abrir uma sessão parada inicia o agente dela, e um agente que saiu com a sessão aberta inicia de novo com **Enter** no terminal. Para parar sem fechar a sessão, use "parar o agente" na paleta de comandos, ou peça ao próprio agente que saia (`/exit`).
 
+### A janela
+
+- **À esquerda**, **+ Nova sessão**, a lista das sessões, o uso das suas contas e as **Preferências**.
+- **⋯ ao lado de + Nova sessão** abre o que é do app todo, pelo nome: todas as sessões numa grade, pull requests, gastos de tokens, quadro de tarefas, comandos em segundo plano e novo grupo.
+- **No topo da sessão**, a conta dela e **Mudanças**. O **⋯** ao lado tem os arquivos, o terminal auxiliar, a linha do tempo, a fila de prompts, o revisor e as verificações; os três últimos ganham um botão próprio enquanto têm algo a mostrar.
+- Tudo isso também está na paleta de comandos (`Ctrl+Shift+P`).
+
+### Contas
+
+Uma conta é uma pasta com o login do agente. O app acha as que já existem no computador (`~/.claude`, `~/.claude-trabalho`, `~/.codex`…) e mostra, embaixo da lista de sessões, **quanto de cada uma já foi usado** no limite de 5 horas e no da semana. Passando o mouse, quando cada limite volta. O número chega com a primeira resposta do agente em cada conta.
+
+- **Abrir uma sessão numa conta:** clique nela, ou escolha em **+ Nova sessão**.
+- **Trocar a conta de uma sessão:** clique no nome da conta no topo dela. O agente reinicia na outra conta **com a mesma conversa**. Durante um turno, espere ele acabar.
+- **Quando a conta esgota,** uma faixa no topo da sessão diz quando ela volta e oferece **Continuar na conta…**, a que tem mais folga; o agente recebe um "Continue de onde parou". Em **Preferências → Contas** dá para deixar o app trocar sozinho, só para as contas que você marcar.
+- **Mais uma conta:** **Preferências → Contas → Nova conta**. A primeira sessão nela pede o login, feito no próprio agente. Ali também se muda o nome, esconde-se uma conta e define-se o comando dela.
+
+O app nunca lê o seu login. A troca é entre contas do mesmo agente, e vale conferir se os termos do provedor permitem usar mais de uma. O porquê está na [ADR 0037](adr/0037-contas-por-provedor.md).
+
+### Usar pelo celular
+
+Ver as sessões, responder, permitir um pedido, ver o que mudou e abrir uma sessão nova, no navegador do celular. Não há aplicativo para instalar nem conta nossa: o celular fala direto com o seu computador.
+
+1. Em **Preferências → Celular**, ligue **Permitir ver e responder as sessões pelo celular**.
+2. Escolha a **rede**:
+   - **Tailscale** (recomendada): instale o [Tailscale](https://tailscale.com) no computador e no celular, com a mesma conta. Funciona fora de casa, e a conexão é cifrada.
+   - **Rede local:** só no mesmo Wi-Fi, e **sem cifra**. Use apenas numa rede em que você confia.
+   - **Só este computador:** para quem põe um túnel https na frente, como `tailscale serve --bg 4517`. Informe o endereço dele no campo.
+3. Clique em **Conectar um celular** e aponte a câmera para o código. Ele vale 5 minutos e uma vez só.
+
+Na página, cada sessão tem **Conversa**, **Mudanças** e **Terminal** (a tela como ela está, com as teclas dos menus). Escrever para uma sessão parada inicia o agente, com a conversa de antes. **+ Nova sessão** oferece as pastas que o computador já usa. O uso de cada conta aparece embaixo, e quando uma esgota dá para continuar na outra dali mesmo.
+
+- **Quem tem um celular conectado controla os seus agentes**, e portanto pode rodar comandos no computador. Conecte só os seus; perdeu um, clique em **Desconectar** em Preferências → Celular.
+- **Com a janela fechada**, as sessões continuam: o app fica ao lado do relógio (a opção **Continuar as sessões quando eu fechar a janela** liga junto com o acesso). Elas não sobrevivem a desligar o computador nem a uma atualização do app. Para encerrar tudo, use o menu do ícone ou **Encerrar o Aurelium agora**.
+- **Não abriu no celular?** Na primeira vez o Windows pode perguntar se o Aurelium pode usar a rede: permita em redes **privadas**. No Linux, libere a porta 4517 no firewall, se houver um.
+- **O computador precisa estar ligado.** Na tomada, com o acesso ligado, o app evita que ele suspenda sozinho.
+
+As decisões estão nas ADRs [0038](adr/0038-sessoes-com-a-janela-fechada.md) e [0039](adr/0039-sessoes-no-celular.md).
+
+### Pedir por voz
+
+O **🎤** no topo da lista (ou `Ctrl+Shift+L`) abre um campo e, no Windows, o ditado do sistema (`Windows+H`). Diga, por exemplo:
+
+- "manda para Loja: rode os testes"
+- "abrir Loja"
+- "permitir" ou "negar"
+- "nova sessão em loja: arrume o menu"
+
+Sem um nome, o texto vai à sessão aberta. **O app mostra o que entendeu antes de fazer**; `Enter` confirma. Na mesma janela dá para fazer o atalho funcionar com o app atrás de outras janelas.
+
+No celular, o campo no fim da lista entende os mesmos pedidos. O botão de falar aparece só em página https (um túnel como o `tailscale serve`); sem ele, use o microfone do teclado. No Linux, use o ditado que você tiver instalado. O app não grava nem recebe áudio: quem escuta é o ditado do sistema ou do navegador ([ADR 0040](adr/0040-pedidos-por-voz.md)).
+
 ### Grupos de sessões
 
 Com várias sessões no mesmo repositório, dá para juntá-las num **grupo** (por exemplo, `XXX-REPO`) e ver cada repositório como um bloco na barra lateral.
 
-- **Criar:** o botão **⊞** no topo da barra lateral, ou "Novo grupo de sessões" na paleta. Também dá para clicar com o botão direito numa sessão e escolher **Novo grupo com…**; ela já entra marcada, inclusive se estiver em outro grupo. O nome já vem com a pasta da sessão aberta, e as sessões abertas nessa pasta já vêm marcadas; ajuste e clique em **Criar grupo**.
+- **Criar:** **⋯ → Novo grupo de sessões**, no topo da barra lateral, ou "Novo grupo de sessões" na paleta. Também dá para clicar com o botão direito numa sessão e escolher **Novo grupo com…**; ela já entra marcada, inclusive se estiver em outro grupo. O nome já vem com a pasta da sessão aberta, e as sessões abertas nessa pasta já vêm marcadas; ajuste e clique em **Criar grupo**.
 - **Pôr e tirar sessões:** arraste a sessão para o cabeçalho do grupo, ou para entre as sessões dele. Para tirá-la, arraste para a faixa **Solte aqui para tirar do grupo**, que aparece no topo da lista durante o arraste. Pela paleta, "Mover … para o grupo …" e "Tirar … do grupo …". Com o teclado, `Alt+↑` / `Alt+↓` além da borda do grupo leva a sessão para o grupo vizinho, ou para fora.
 - **Nova sessão já no grupo:** o **+** no cabeçalho do grupo. Em **Nova sessão**, o campo **Grupo** também escolhe; **Duplicar** mantém a cópia no mesmo grupo.
 - **Recolher:** clique no cabeçalho. Recolhido, o grupo mostra quantas sessões tem e, em laranja, quantas estão aguardando você; nenhuma sessão do grupo fica visível na lista. O terminal da sessão aberta continua disponível até você trocar de sessão ou abrir o grupo.
@@ -183,7 +237,7 @@ Ao lado do agente, na lista, aparece quanto do contexto a conversa já ocupa (`3
 
 ### Gastos de tokens
 
-Quanto cada sessão gastou, e em quê. Abra com `Ctrl+Shift+Y`, com o botão **$** no topo da barra lateral ou pela paleta; a tela ocupa o lugar do terminal, como o quadro de tarefas.
+Quanto cada sessão gastou, e em quê. Abra com `Ctrl+Shift+Y`, com **⋯ → Gastos de tokens** no topo da barra lateral ou pela paleta; a tela ocupa o lugar do terminal, como o quadro de tarefas.
 
 - **No topo:** custo estimado, tokens (e quantos são de saída), a parte lida do cache, quantos pedidos foram feitos ao modelo e, se houver sessão do Codex, quanto do limite do plano já foi usado.
 - **Por dia:** uma coluna por dia do período, com o detalhe ao passar o mouse.
@@ -200,7 +254,7 @@ De onde vêm os números e o que eles querem dizer:
 
 ### Painel geral
 
-Com várias sessões, a barra lateral diz *quem* precisa de você; o **painel geral** mostra *o quê*. Ele abre com `Ctrl+Shift+O`, com o botão **▦** no topo da barra lateral ou pela paleta, e ocupa o lugar do terminal: todas as sessões numa grade, um bloco por grupo. Cada cartão traz:
+Com várias sessões, a barra lateral diz *quem* precisa de você; o **painel geral** mostra *o quê*. Ele abre com `Ctrl+Shift+O`, com **⋯ → Todas as sessões numa grade** no topo da barra lateral ou pela paleta, e ocupa o lugar do terminal: todas as sessões numa grade, um bloco por grupo. Cada cartão traz:
 
 - o nome, o agente, a bolinha de estado e há quanto tempo a sessão está nele ("Aguardando você há 4 min");
 - as **últimas 6 linhas** do terminal, em texto puro: sem cores, sem linhas vazias e sem as bordas e réguas que os agentes desenham. Se não sobrar nada legível, o cartão diz isso e fica só o estado;
@@ -232,7 +286,7 @@ Quando o agente pede permissão ("posso rodar `npm install`?"), a sessão ganha,
 
 #### Avisar no celular
 
-Os mesmos avisos (aguardando você, terminou, pedido de permissão e vigia do PR) podem chegar também ao celular. Escolha em **Preferências → Geral → Avisar no celular**:
+Os mesmos avisos (aguardando você, terminou, pedido de permissão e vigia do PR) podem chegar também ao celular. Escolha em **Preferências → Celular → Avisar no celular**:
 
 - **ntfy:** instale o app ntfy no celular. No Aurelium, clique em **Gerar outro** para ter um tópico difícil de adivinhar e assine o mesmo tópico no celular. O servidor de fábrica é o público, `https://ntfy.sh`; troque pelo seu, se tiver um.
 - **Telegram:** crie um bot com o @BotFather, cole o token e clique em **Guardar** (ele fica no cofre do sistema e não aparece mais), e escreva o número do seu chat com o bot.
@@ -276,7 +330,7 @@ Os agentes perguntam se confiam em cada pasta nova, e cada cópia é uma pasta n
 
 ### Quadro de tarefas
 
-Cartões que viram sessões. Abra com `Ctrl+Shift+B`, com o botão **☷** no topo da barra lateral ou pela paleta ("Novo cartão no quadro de tarefas"); ele ocupa o lugar do terminal, como o painel geral. Há um quadro por repositório git, escolhido no topo (ele abre no da sessão à vista; **Outra pasta…** escolhe outro).
+Cartões que viram sessões. Abra com `Ctrl+Shift+B`, com **⋯ → Quadro de tarefas** no topo da barra lateral ou pela paleta ("Novo cartão no quadro de tarefas"); ele ocupa o lugar do terminal, como o painel geral. Há um quadro por repositório git, escolhido no topo (ele abre no da sessão à vista; **Outra pasta…** escolhe outro).
 
 - **Novo cartão:** título, descrição (vira o primeiro pedido; vazia, vale o título), agente, grupo e, se quiser, cópia isolada na branch `ac/<título>`. Cole uma lista de linhas no título e sai um cartão por linha (até 50).
 - **Cartões das issues:** no mesmo diálogo, **Importar issues…** lista as issues abertas do repositório (até 50, as atualizadas por último primeiro), lido no GitHub ou no GitLab pelo remote da pasta (`https` ou `ssh`), com o login do `gh` ou do `glab`, como o painel de pull requests. Filtre, marque quantas quiser e cada uma vira um cartão: o título leva o número (`#12 Login quebra`), a descrição traz o texto e o link da issue (é o que o agente recebe), e a branch da cópia leva o número também (`ac/12-login-quebra`).
@@ -289,7 +343,7 @@ A decisão está na [ADR 0025](adr/0025-tarefas-como-origem-das-sessoes.md).
 
 ### Pull requests e pipelines
 
-Os PRs do GitHub e os MRs do GitLab (gitlab.com ou o da empresa) dos repositórios que você escolhe, com o pipeline de cada um. Abra com `Ctrl+Shift+U` ou com o botão **⇄** no topo da barra lateral; ele ocupa o lugar do terminal, como o quadro de tarefas.
+Os PRs do GitHub e os MRs do GitLab (gitlab.com ou o da empresa) dos repositórios que você escolhe, com o pipeline de cada um. Abra com `Ctrl+Shift+U` ou com **⋯ → Pull requests** no topo da barra lateral; ele ocupa o lugar do terminal, como o quadro de tarefas.
 
 - **Login:** o do CLI de cada serviço; o app não guarda token.
   - **GitHub:** instale o [`gh`](https://cli.github.com) e rode `gh auth login` uma vez. Com mais de uma conta no `gh`, o quadro do GitHub mostra a lista **Conta do gh** para escolher a que enxerga os repositórios (a conta ativa do `gh` não muda).
@@ -303,24 +357,24 @@ Os PRs do GitHub e os MRs do GitLab (gitlab.com ou o da empresa) dos repositóri
   - **Merge:** **Fazer merge**, depois de perguntar, do jeito escolhido ao lado: **squash** (um commit só, o padrão), **commit de merge** ou, no GitHub, **rebase** (os commits por cima da base; o merge do GitLab não tem essa opção). Apaga a branch se **Apagar a branch depois** estiver marcado. Só fica ligado quando o serviço diz que o PR pode entrar; senão, a etiqueta diz o motivo (conflito, rascunho, revisão ou pipeline pendente).
   - **Recarregar** lê de novo; **Abrir no GitHub** (ou GitLab) continua lá para o que a tela não mostra. `Esc` volta à lista.
 - **Vigiar:** nos PRs seus, o botão **Vigiar** faz o conserto ir sozinho. Quando o pipeline daquele PR falha, o prompt "Corrigir pipeline", com o fim dos logs, entra na fila da sessão que está na branch do PR e sai no fim do turno; um aviso conta para qual sessão foi. Uma falha nova toma o lugar da anterior que ainda estava na fila. Depois de 3 falhas seguidas o vigia para e avisa; um pipeline verde zera a contagem. Sem sessão na branch, o aviso diz isso e a tentativa não conta. A etiqueta ao lado do botão mostra o estado ("vigiando o pipeline", "mandado ao agente (1 de 3)", "parou depois de 3 tentativas"). Ligar o vigia num PR já quebrado manda o conserto na hora. Quando outra pessoa comenta num PR vigiado, as conversas ainda abertas (onde, quem e o quê; as resolvidas e as só suas ficam de fora) vão do mesmo jeito para a fila, com o prompt "Responder à revisão do PR" (variáveis `{pr}` e `{revisao}`). Comentários não gastam tentativas, e os mesmos comentários não vão duas vezes. A escolha fica nas preferências.
-- **Avisos:** pipeline de um PR seu falhou, comentário novo num PR seu e pedido de revisão para você. Cada um se liga ou desliga no painel, em **Repositórios**. O botão **⇄** mostra quantos PRs seus estão com o pipeline quebrado.
+- **Avisos:** pipeline de um PR seu falhou, comentário novo num PR seu e pedido de revisão para você. Cada um se liga ou desliga no painel, em **Repositórios**. O botão **⋯** mostra quantos PRs seus estão com o pipeline quebrado.
 
 O app consulta a cada minuto (mais espaçado acima de 15 repositórios). Só escreve no serviço quando você clica para publicar uma revisão ou fazer merge ([ADR 0028](adr/0028-escrever-nos-servicos-de-repositorio.md)). Sem repositório na lista, não consulta nada. Se um serviço não responde, o outro continua aparecendo. O Bitbucket não entra. A decisão está na [ADR 0027](adr/0027-servicos-de-repositorio.md); os detalhes, em [`docs/v2/acompanhar-prs`](docs/v2/acompanhar-prs/README.md).
 
 ### Comandos em segundo plano
 
-Para o que fica rodando o dia todo e não é de nenhuma sessão: o proxy do banco (um alias como `sql_exp_prod`), um túnel, um servidor local. Abra com `Ctrl+Shift+K` ou com o botão **▶** no topo da barra lateral.
+Para o que fica rodando o dia todo e não é de nenhuma sessão: o proxy do banco (um alias como `sql_exp_prod`), um túnel, um servidor local. Abra com `Ctrl+Shift+K` ou com **⋯ → Comandos em segundo plano** no topo da barra lateral.
 
 - **+ Novo comando:** nome, a linha de comando e, se quiser, a pasta. Ele roda no **seu shell**, com os aliases e as funções do seu perfil: `bash -ic` (ou o `$SHELL`) no Linux, PowerShell com o perfil no Windows.
 - **Ligado:** marcado, roda agora e volta a rodar quando o app abrir; desmarcado, para. Todos param quando o app fecha.
-- **Estado:** rodando (há quanto tempo), desligado, parou sozinho (com o código) ou não iniciou. Quando um cai sozinho, chega um aviso e o botão **▶** mostra quantos caíram; **Reiniciar** sobe de novo.
+- **Estado:** rodando (há quanto tempo), desligado, parou sozinho (com o código) ou não iniciou. Quando um cai sozinho, chega um aviso e o botão **⋯** mostra quantos caíram; **Reiniciar** sobe de novo.
 - **Saída:** a de cada comando, num terminal. O que se digita ali vai para ele.
 
 Os detalhes estão em [`docs/v2/comandos-em-segundo-plano`](docs/v2/comandos-em-segundo-plano/README.md).
 
 ### Revisor automático
 
-Outra sessão, com o contexto limpo, lê o que cada turno mudou e escreve observações; você escolhe quais devolver ao agente. Clique em **Revisor** no cabeçalho da sessão (a pasta precisa estar em um repositório git, e os [checkpoints](#linha-do-tempo-e-checkpoints) ligados) e escolha quem revisa: uma **sessão nova** (o app a cria na mesma pasta e no mesmo grupo, no modo só leitura do agente) ou uma que já existe, de qualquer agente. O revisor leva um 🔍 na lista.
+Outra sessão, com o contexto limpo, lê o que cada turno mudou e escreve observações; você escolhe quais devolver ao agente. Clique em **⋯ → Revisor** no topo da sessão (a pasta precisa estar em um repositório git, e os [checkpoints](#linha-do-tempo-e-checkpoints) ligados) e escolha quem revisa: uma **sessão nova** (o app a cria na mesma pasta e no mesmo grupo, no modo só leitura do agente) ou uma que já existe, de qualquer agente. O revisor leva um 🔍 na lista.
 
 - **Quando:** a cada turno que mudou arquivos e passou nas verificações do fim do turno (de fábrica), ou só quando você clicar em **Revisar agora**. Cada revisão é um turno a mais de um agente: com o gatilho a cada turno, o custo dobra.
 - **O que o revisor recebe:** o prompt guardado "Revisar o turno" (Preferências → Prompts), com o caminho de um arquivo com o diff do turno; o diff não vai colado no terminal. Um diff acima de 200 KB vira a lista de arquivos e o comando do git para lê-los.
@@ -344,7 +398,7 @@ A decisão está na [ADR 0024](adr/0024-regras-que-enviam-sozinhas.md).
 
 ### Ver o que o agente alterou
 
-**Ver mudanças** (botão no topo da sessão, `Ctrl+Shift+G`, ou "ver mudanças" na paleta de comandos) abre o painel de mudanças:
+**Ver mudanças** (botão **Mudanças** no topo da sessão, `Ctrl+Shift+G`, ou "ver mudanças" na paleta de comandos) abre o painel de mudanças:
 
 - A lista dos arquivos adicionados, modificados, removidos, renomeados e não rastreados, agrupados por pasta.
 - O antes e depois do arquivo selecionado, lado a lado ou em linha.
@@ -402,7 +456,7 @@ Em vez de descrever no terminal "no arquivo X, perto da linha Y, troque Z", come
 
 ### Ver todos os arquivos da pasta
 
-**Arquivos** (botão no topo da sessão, `Ctrl+Shift+E`, ou o botão **Todos os arquivos** dentro do painel) troca a lista de mudanças por uma árvore com tudo o que há na pasta, a partir da raiz do repositório. Funciona também em pastas sem git.
+**Arquivos** (em **⋯**, no topo da sessão, `Ctrl+Shift+E`, ou o botão **Todos os arquivos** dentro do painel) troca a lista de mudanças por uma árvore com tudo o que há na pasta, a partir da raiz do repositório. Funciona também em pastas sem git.
 
 - As pastas abrem no lugar, e só são lidas quando abertas. Com o teclado: setas para andar, `→` e `←` para abrir e fechar, `Enter` para abrir o arquivo.
 - O arquivo escolhido abre no mesmo editor do painel de mudanças, e pode ser editado e salvo do mesmo jeito.
@@ -413,7 +467,7 @@ Em vez de descrever no terminal "no arquivo X, perto da linha Y, troque Z", come
 
 No fim de cada turno que mudou arquivos, o app tira uma **foto** da pasta (um *checkpoint*) e a guarda no próprio git, numa ref escondida (`refs/agent-controller/checkpoints/<sessão>/<n>`). Isso não cria commit na branch, não mexe no índice nem nos arquivos, e não aparece no `git log`. Com isso dá para deixar o agente correr: um turno ruim se desfaz em um clique.
 
-- **Linha do tempo** (botão no topo da sessão, ou "linha do tempo" na paleta): a lista dos checkpoints, do mais novo ao mais antigo, com a hora, quantos arquivos mudaram e o **✓**/**✗** das verificações daquele turno. **Início** é a pasta como a sessão a encontrou.
+- **Linha do tempo** (em **⋯**, no topo da sessão, ou "linha do tempo" na paleta): a lista dos checkpoints, do mais novo ao mais antigo, com a hora, quantos arquivos mudaram e o **✓**/**✗** das verificações daquele turno. **Início** é a pasta como a sessão a encontrou.
 - **Ver o que mudou** num checkpoint abre o painel com o que mudou nele em relação ao anterior. **Comparar dois pontos** escolhe qualquer par (ou um ponto e a pasta agora). Entre dois checkpoints o painel é só leitura.
 - **O turno anterior**, em "Comparar com" no painel, mostra só o que o último turno mudou.
 - **Voltar a este turno** devolve os arquivos ao que eram naquele ponto: o que mudou volta, o que não existia é apagado (o que o `.gitignore` cobre, nunca). Antes, o app tira mais uma foto ("Antes de voltar ao turno N"), e **Desfazer** volta a ela. Pede confirmação, e mais uma se o agente estiver trabalhando. Se o agente estiver usando o git na hora, o app avisa que o repositório está ocupado.
@@ -427,7 +481,7 @@ No fim de cada turno que mudou arquivos, o app tira uma **foto** da pasta (um *c
 
 "Terminou" diz que o agente parou, não que o trabalho está certo. As **verificações** são os comandos que dizem isso: `npm run lint`, `npm test`, o que o projeto usar. O app os roda sozinho quando o agente termina um turno que mudou arquivos, e mostra o resultado na sessão.
 
-1. Clique em **Verificações** no topo da sessão (ou "Verificações de “X”" na paleta de comandos).
+1. Clique em **⋯ → Verificações** no topo da sessão (ou "Verificações de “X”" na paleta de comandos).
 2. Se a pasta tem um `package.json`, os scripts `lint`, `typecheck`, `check` e `test` aparecem como sugestão, já com o gerenciador do projeto (`npm`, `pnpm`, `yarn`, `bun`). Clique para adicionar, ou escreva os seus em **+ Adicionar verificação**.
 3. **Salvar.** Só os comandos salvos rodam; uma sugestão sozinha nunca roda.
 
@@ -505,7 +559,7 @@ Para um trabalho em passos ("implemente", depois "escreva os testes", depois "at
 - **Fechar o app guarda a fila.** Ao reabrir, ela volta **pausada**; **Retomar** quando quiser. A fila de uma sessão fechada é apagada com ela. Se o agente sai, a fila pausa.
 ### Terminal auxiliar
 
-Para rodar algo na pasta da sessão sem sair do app e sem atrapalhar o agente (subir o servidor, olhar um log, `git log`), abra o **terminal auxiliar**: `Ctrl+Shift+"` (a tecla `'` com `Shift`), o botão **Terminal** no topo da sessão ou "Terminal auxiliar: abrir um shell…" na paleta.
+Para rodar algo na pasta da sessão sem sair do app e sem atrapalhar o agente (subir o servidor, olhar um log, `git log`), abra o **terminal auxiliar**: `Ctrl+Shift+"` (a tecla `'` com `Shift`), **⋯ → Terminal** no topo da sessão ou "Terminal auxiliar: abrir um shell…" na paleta.
 
 - É o **seu shell**, na pasta da sessão, como o seu terminal o abre: PowerShell com o seu perfil no Windows, `$SHELL` no Linux.
 - Fica **embaixo** do terminal do agente, com uma divisória que se arrasta. Em **Preferências → Layout** ele pode ir para a **direita**.
@@ -641,7 +695,7 @@ O Claude Code não tem essa tela: os avisos funcionam sem você fazer nada. Os d
 
 ## Limitações do v1
 
-- **Fechar o app encerra todos os agentes**, mesmo no meio de uma tarefa. O app pede confirmação antes, listando as sessões que serão encerradas. Ao reabrir, as sessões voltam com nome, pasta e agente, paradas, e cada uma inicia quando você a abre, retomando a conversa dela ([Retomar a conversa](#retomar-a-conversa)). Encerrar os agentes leva alguns segundos, com a janela já fechada; se você abrir o app nesse meio-tempo, ele abre assim que o anterior terminar de sair.
+- **Fechar o app encerra todos os agentes**, mesmo no meio de uma tarefa, a menos que você ligue [continuar com a janela fechada](#usar-pelo-celular). O app pede confirmação antes, listando as sessões que serão encerradas. Ao reabrir, as sessões voltam com nome, pasta e agente, paradas, e cada uma inicia quando você a abre, retomando a conversa dela ([Retomar a conversa](#retomar-a-conversa)). Encerrar os agentes leva alguns segundos, com a janela já fechada; se você abrir o app nesse meio-tempo, ele abre assim que o anterior terminar de sair.
 - **O painel de mudanças faz pouco no git, de propósito.** Marca para o commit, faz commit e descarta um arquivo por vez. Não há push, pull, branch, merge, stash, `--amend`, stage de trechos nem "descartar tudo"; para isso, use o git ou peça ao agente. É mais seguro editar e operar com o agente parado. Fora do painel, o app só cria e remove as [cópias isoladas](#cópia-isolada-git-worktree) e a branch nova de cada uma, e guarda os [checkpoints](#linha-do-tempo-e-checkpoints) em refs próprias; nunca faz push nem apaga uma branch.
 - **O painel de mudanças exige git**, instalado e com a pasta da sessão dentro de um repositório. Sem isso, ele explica o que falta.
 - **"Aguardando você" não é infalível.** Ver "Possivelmente aguardando" acima.

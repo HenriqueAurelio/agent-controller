@@ -28,6 +28,7 @@ function tomlString(value: string): string {
 }
 
 export const CLAUDE_HOOK_SOURCE = 'claude-hook';
+export const CLAUDE_STATUS_SOURCE = 'claude-status';
 export const CODEX_HOOK_SOURCE = 'codex-hook';
 export const CODEX_NOTIFY_SOURCE = 'codex-notify';
 
@@ -42,7 +43,12 @@ export function claudeSettings(profile: AgentProfile, agentctl: AgentctlInstall)
       },
     ];
   }
-  return { hooks };
+  // The status line is where Claude Code says how much of the plan is spent. agentctl passes it on
+  // and then runs the user's own status line, so what they see in the terminal stays the same.
+  return {
+    hooks,
+    statusLine: { type: 'command', command: `${agentctl.command} ${CLAUDE_STATUS_SOURCE}` },
+  };
 }
 
 /** Writes the `--settings` file. It lives in the app's data directory, never in the user's config. */

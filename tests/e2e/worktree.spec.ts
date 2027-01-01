@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
-import { git, launch, makeRepo, removeDir, runInTerminal, tempDir } from './harness';
+import { git, launch, makeRepo, removeDir, runInTerminal, tempDir, moreOptions } from './harness';
 
 /** A session in a copy of the repository, through the dialog, as the user makes one. */
 async function createIsolated(page: Page, name: string, repo: string, branch?: string) {
@@ -10,6 +10,7 @@ async function createIsolated(page: Page, name: string, repo: string, branch?: s
   await dialog.getByLabel('Pasta').fill(repo);
   await dialog.getByLabel('Nome').fill(name);
   await dialog.getByRole('radio', { name: /Claude Code/ }).check();
+  await moreOptions(dialog);
   await dialog.getByLabel('Cópia isolada (git worktree)').check();
   if (branch) await dialog.getByLabel('Branch nova').fill(branch);
   await expect(dialog.getByLabel('A partir de')).toHaveValue('main');
@@ -46,9 +47,10 @@ test('two sessions in copies of the same repository each see only their own work
     await page.waitForTimeout(600);
     await expect(dialog.getByLabel('Cópia isolada (git worktree)')).toHaveCount(0);
     await dialog.getByLabel('Pasta').fill(repo);
-    await expect(dialog.getByLabel('Cópia isolada (git worktree)')).toBeVisible();
+    await expect(dialog.getByLabel('Cópia isolada (git worktree)')).toBeAttached();
     // The branch follows the name of the session until it is edited.
     await dialog.getByLabel('Nome').fill('Corrigir Login');
+    await moreOptions(dialog);
     await dialog.getByLabel('Cópia isolada (git worktree)').check();
     await expect(dialog.getByLabel('Branch nova')).toHaveValue('ac/corrigir-login');
     await expect(dialog).toContainText(`A cópia fica em ${copies}.`);
@@ -156,6 +158,7 @@ test('a copy that cannot be made says why, and no session is created', async () 
     await dialog.getByLabel('Pasta').fill(repo);
     await dialog.getByLabel('Nome').fill('Ruim');
     await dialog.getByRole('radio', { name: /Claude Code/ }).check();
+    await moreOptions(dialog);
     await dialog.getByLabel('Cópia isolada (git worktree)').check();
     await dialog.getByLabel('Branch nova').fill('main');
     await dialog.getByRole('button', { name: 'Criar e iniciar' }).click();

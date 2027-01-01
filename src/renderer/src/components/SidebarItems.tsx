@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from 'react';
 import type { SessionMetrics } from '@shared/ipc';
 import type { SessionGroup, SessionView } from '@shared/session';
-import { formatCpu, formatMemory, PROFILE_LABEL } from '../lib/format';
+import { agentName } from '../lib/accounts';
+import { formatCpu, formatMemory } from '../lib/format';
 import { useT } from '../lib/i18n';
 import { useAppState } from '../lib/store';
 import { ChecksBadge } from './ChecksDialog';
@@ -72,6 +73,7 @@ export function SessionItemContent({
   onClose(): void;
 }) {
   const t = useT();
+  const accounts = useAppState((s) => s.accounts.accounts);
   const permissionStale = useAppState((s) => s.permissionStale);
   const m = metrics;
   return (
@@ -99,7 +101,7 @@ export function SessionItemContent({
           <OverlapBadge session={session} />
           <QueueBadge session={session} />
           <span className={`profile-tag profile-${session.profile}`}>
-            {PROFILE_LABEL[session.profile]}
+            {agentName(accounts, session)}
           </span>
           <UsageBadge session={session} />
           <span

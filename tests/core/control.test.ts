@@ -1,3 +1,4 @@
+import { FirstPrompts } from '../../src/core/sessions/FirstPrompts';
 import { spawn } from 'node:child_process';
 import { EventEmitter } from 'node:events';
 import fs from 'node:fs';
@@ -51,6 +52,10 @@ class FakeSessions extends EventEmitter {
     return 'sent' as const;
   };
   screenText = async () => this.screen;
+  private find = (id: string) => this.sessions.find((s) => s.id === id);
+  has = (id: string) => this.find(id) !== undefined;
+  isRunning = (id: string) => this.find(id)?.running === true;
+  statusOf = (id: string) => this.find(id)!.status;
   update(id: string, change: Partial<SessionView>) {
     this.sessions = this.sessions.map((s) => (s.id === id ? { ...s, ...change } : s));
   }
@@ -64,6 +69,7 @@ class FakeSessions extends EventEmitter {
 function service(fake: FakeSessions, now?: () => number) {
   return new ControlService({
     sessions: fake as unknown as ControlSessions,
+    prompts: new FirstPrompts({ manager: fake as never, settleMs: 0 }),
     create: async ({ name, cwd, profile }) => {
       if (cwd === '/nao-existe') throw new Error('sem pasta');
       const created = view(`s${fake.sessions.length + 1}`, name, 'parada', {
@@ -111,12 +117,16 @@ describe('ControlService', () => {
     );
   });
 
-  it('opens a session, starts it and sends the first prompt', async () => {
+  it('opens a session, starts it and sends the first prompt once its agent is ready', async () => {
     const fake = new FakeSessions();
     const control = service(fake);
     const created = await control.handle(ask('new', { cwd: '/w/novo', prompt: 'olá' }));
     expect(created).toMatchObject({ id: 's1', name: 'novo', cwd: '/w/novo', running: true });
     expect(fake.started).toEqual(['s1']);
+    expect(fake.sent).toEqual([]);
+    fake.setState('s1', 'aguardando', false);
+    expect(fake.sent).toEqual([]);
+    fake.setState('s1', 'terminou');
     expect(fake.sent).toEqual([{ id: 's1', text: 'olá' }]);
     await expect(control.handle(ask('new', { cwd: '/w/x', agent: 'gpt' }))).rejects.toThrow(
       'Perfil desconhecido',

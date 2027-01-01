@@ -174,6 +174,8 @@ function validate(raw: unknown): AppData {
       ...(typeof s.model === 'string' && s.model.trim() && { model: s.model.trim().slice(0, 120) }),
       ...(typeof s.reasoning === 'string' &&
         s.reasoning.trim() && { reasoning: s.reasoning.trim().slice(0, 120) }),
+      ...(typeof s.accountId === 'string' &&
+        /^[\w-]{1,64}$/.test(s.accountId) && { accountId: s.accountId }),
       ...(worktree && { worktree }),
       ...(s.readOnly === true && { readOnly: true }),
       ...(groupId && { groupId }),

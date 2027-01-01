@@ -1,5 +1,7 @@
 // IPC contract shared by main, preload and renderer.
 // This is the meeting point of the core and interface fronts: change it only together.
+import type { Account, AccountsState } from './accounts';
+import type { PairingCode, RemoteState } from './remote';
 import type { AgentAvailability } from './agents';
 import type { CheckConfig, ChecksInfo } from './checks';
 import type { CheckpointList, CheckpointUsage, RestoreResult } from './checkpoints';
@@ -37,6 +39,7 @@ import type {
   SendTextOptions,
 } from './prompts';
 import type {
+  AgentProfileId,
   GroupUpdate,
   NewSessionInput,
   PermissionChoice,
@@ -114,6 +117,25 @@ export interface IpcCommands {
   /** Replaces the preferences by the ones of a file the user picks. Null when given up. */
   'prefs:import': () => Preferences | null;
   'agents:detect': (refresh: boolean) => AgentAvailability[];
+  /** Opens the dictation of the system over the focused field; false where there is none. */
+  'voice:dictate': () => boolean;
+  /** Sends a text to a session, started first when it is stopped. */
+  'voice:send': (sessionId: string, text: string) => void;
+  /** A new session with its first request; resolves to its id. */
+  'voice:start': (folder: string, profile: AgentProfileId, text: string) => string;
+  'remote:get': () => RemoteState;
+  /** A code for one more phone, good for one use; null while the server does not listen. */
+  'remote:pair': () => PairingCode | null;
+  'remote:revoke': (deviceId: string) => void;
+  /** Ends the app and its agents, asking first when one is running. */
+  'app:quit': () => void;
+  'accounts:get': () => AccountsState;
+  /** Looks for accounts on the computer again. */
+  'accounts:detect': () => AccountsState;
+  /** A folder for one more account of the provider; its first session asks for the login. */
+  'accounts:create': (profile: AgentProfileId, name: string) => Account;
+  /** The session goes on in another account of the same provider, with its conversation. */
+  'accounts:switch': (sessionId: string, accountId: string) => void;
   'dialog:pickFolder': (defaultPath?: string) => string | null;
   /** Folders of the latest sessions that still exist, most recent first. */
   'folders:recent': () => string[];
@@ -412,6 +434,10 @@ export interface IpcEvents {
   /** The last lines of the sessions that changed, once a second at most, while watched. */
   'sessions:tails': (tails: Record<string, string[]>) => void;
   'prefs:changed': (prefs: Preferences) => void;
+  /** The system-wide key of the requests by voice was pressed. */
+  'voice:open': () => void;
+  'remote:changed': (state: RemoteState) => void;
+  'accounts:changed': (state: AccountsState) => void;
   'app:focusSession': (id: string) => void;
   /** The run of the checks of a session changed. */
   'checks:changed': (sessionId: string) => void;
@@ -436,185 +462,7 @@ export interface IpcEvents {
 export type CommandChannel = keyof IpcCommands;
 export type EventChannel = keyof IpcEvents;
 
-export const COMMAND_CHANNELS = [
-  'app:ping',
-  'app:info',
-  'app:setUnsaved',
-  'prefs:get',
-  'prefs:set',
-  'prefs:export',
-  'prefs:import',
-  'agents:detect',
-  'dialog:pickFolder',
-  'folders:recent',
-  'folders:resolve',
-  'clipboard:read',
-  'clipboard:write',
-  'shell:openExternal',
-  'sessions:list',
-  'sessions:newConversation',
-  'sessions:create',
-  'sessions:rename',
-  'sessions:setCwd',
-  'sessions:duplicate',
-  'sessions:remove',
-  'sessions:reorder',
-  'sessions:setGroup',
-  'sessions:select',
-  'sessions:start',
-  'sessions:stop',
-  'sessions:answerPermission',
-  'groups:create',
-  'groups:update',
-  'groups:remove',
-  'groups:reorder',
-  'terminal:attach',
-  'terminal:detach',
-  'terminal:setVisible',
-  'terminal:input',
-  'terminal:resize',
-  'terminal:ack',
-  'terminal:screenText',
-  'terminal:sendText',
-  'terminal:cancelSend',
-  'prompts:preview',
-  'queue:get',
-  'queue:add',
-  'queue:update',
-  'queue:remove',
-  'queue:reorder',
-  'queue:pause',
-  'queue:resume',
-  'queue:sendNext',
-  'aux:open',
-  'aux:close',
-  'worktrees:inspect',
-  'worktrees:status',
-  'worktrees:list',
-  'worktrees:configure',
-  'worktrees:remove',
-  'tasks:list',
-  'tasks:create',
-  'tasks:issues',
-  'search:run',
-  'branch:info',
-  'branch:openPull',
-  'branch:updateFromBase',
-  'tasks:update',
-  'tasks:remove',
-  'tasks:reorder',
-  'tasks:start',
-  'tasks:done',
-  'reviewer:set',
-  'reviewer:runNow',
-  'reviewer:result',
-  'flows:get',
-  'flows:set',
-  'flows:pause',
-  'flows:approve',
-  'flows:discard',
-  'git:open',
-  'git:refresh',
-  'git:close',
-  'git:diff',
-  'git:hunks',
-  'git:revertHunk',
-  'git:save',
-  'git:count',
-  'git:stage',
-  'git:unstage',
-  'git:commit',
-  'git:discard',
-  'git:undoDiscard',
-  'git:overlaps',
-  'checkpoints:list',
-  'checkpoints:restore',
-  'checkpoints:prune',
-  'checkpoints:usage',
-  'overview:watch',
-  'overview:git',
-  'files:list',
-  'files:index',
-  'files:locate',
-  'checks:get',
-  'checks:configure',
-  'checks:run',
-  'checks:cancel',
-  'checks:sendFailure',
-  'pulls:get',
-  'pulls:refresh',
-  'pulls:available',
-  'pulls:accounts',
-  'background:get',
-  'background:output',
-  'background:restart',
-  'background:input',
-  'background:resize',
-  'usage:report',
-  'usage:clearClosed',
-  'pulls:fixPipeline',
-  'pulls:guard',
-  'pulls:setGuard',
-  'phone:info',
-  'phone:setToken',
-  'phone:test',
-  'preview:open',
-  'preview:bounds',
-  'preview:hide',
-  'preview:reload',
-  'preview:back',
-  'preview:close',
-  'preview:state',
-  'preview:capture',
-  'preview:saveShot',
-  'pulls:review',
-  'pulls:submitReview',
-  'pulls:merge',
-  'review:list',
-  'review:add',
-  'review:update',
-  'review:remove',
-  'review:clear',
-  'review:text',
-] as const satisfies readonly CommandChannel[];
-
-export const EVENT_CHANNELS = [
-  'sessions:changed',
-  'terminal:data',
-  'terminal:reset',
-  'terminal:resync',
-  'git:changed',
-  'git:overlapsChanged',
-  'reviewer:changed',
-  'flows:changed',
-  'tasks:changed',
-  'metrics:update',
-  'sessions:tails',
-  'prefs:changed',
-  'app:focusSession',
-  'checks:changed',
-  'queue:changed',
-  'checkpoints:changed',
-  'pulls:changed',
-  'pulls:focus',
-  'pulls:guardChanged',
-  'preview:changed',
-  'background:changed',
-  'background:data',
-  'background:focus',
-  'review:changed',
-] as const satisfies readonly EventChannel[];
-
-// Compile-time check that the runtime lists cover every channel of the contract.
-type Missing<All, Listed> = Exclude<All, Listed>;
-const _allCommands: Missing<CommandChannel, (typeof COMMAND_CHANNELS)[number]> extends never
-  ? true
-  : never = true;
-const _allEvents: Missing<EventChannel, (typeof EVENT_CHANNELS)[number]> extends never
-  ? true
-  : never = true;
-void _allCommands;
-void _allEvents;
+export { COMMAND_CHANNELS, EVENT_CHANNELS } from './ipcChannels';
 
 /** The single object the preload exposes as `window.api`. */
 export interface RendererApi {

@@ -8,7 +8,16 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { expect, test } from '@playwright/test';
-import { createSession, git, launch, makeRepo, removeDir, ROOT, tempDir } from './harness';
+import {
+  createSession,
+  git,
+  launch,
+  makeRepo,
+  removeDir,
+  ROOT,
+  tempDir,
+  openSessionTool,
+} from './harness';
 
 const PHASE = process.env.EVIDENCES_PHASE === 'antes' ? 'antes' : 'depois';
 const OUT = process.env.EVIDENCES_DIR || path.join(ROOT, 'evidences', 'images');
@@ -123,10 +132,7 @@ test('evidences: problems panel', async () => {
       await frame.locator('body[data-reveal-line="12"]').waitFor({ timeout: 20_000 });
       await frame.locator('.squiggly-error').first().waitFor();
     } else {
-      await page
-        .locator('.session-header')
-        .getByRole('button', { name: /^Verificações/ })
-        .click();
+      await openSessionTool(page, '.checks-button');
       await expect(page.getByTestId('checks-run')).toContainText('typecheck');
     }
     await shot('01-lista-de-erros');

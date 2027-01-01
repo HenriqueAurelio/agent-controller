@@ -4,6 +4,7 @@ import {
   type CheckpointSettings,
 } from './checkpoints';
 import { DEFAULT_PHONE_SETTINGS, sanitizePhoneSettings, type PhoneSettings } from './phone';
+import { DEFAULT_REMOTE_SETTINGS, sanitizeRemoteSettings, type RemoteSettings } from './remote';
 import { sanitizeAssociations } from './codeLanguages';
 import {
   DEFAULT_OVERLAP_SETTINGS,
@@ -11,6 +12,12 @@ import {
   type OverlapSettings,
 } from './overlaps';
 import { sanitizeCodeThemeId } from './codeThemes';
+import {
+  sanitizeAccounts,
+  sanitizeSwitchMode,
+  type Account,
+  type AccountSwitchMode,
+} from './accounts';
 import { NO_AGENT_COMMANDS, sanitizeAgentCommands, type AgentCommands } from './agents';
 import { DEFAULT_LANGUAGE, sanitizeLanguage, type Language } from './i18n';
 import { DEFAULT_LAYOUT, sanitizeLayout, type Layout } from './layout';
@@ -47,6 +54,10 @@ export interface Preferences {
   favoriteFolders: string[];
   /** Per agent, the command sessions run in place of the agent's own. Empty: the agent's. */
   agentCommands: AgentCommands;
+  /** The accounts of each provider (ADR 0037), in the order they are shown. */
+  accounts: Account[];
+  /** What happens when the account of a session runs out. */
+  accountSwitch: AccountSwitchMode;
   layout: Layout;
   shortcuts: ShortcutMap;
   /** Saved prompts. They are text only, and go with the exported preferences. */
@@ -68,6 +79,12 @@ export interface Preferences {
   pulls: PullsSettings;
   /** Notices on the phone (ADR 0033). */
   phone: PhoneSettings;
+  /** The sessions on the phone (ADR 0039). */
+  remote: RemoteSettings;
+  /** Closing the window leaves the sessions running (ADR 0038). */
+  keepRunning: boolean;
+  /** The key of the requests by voice works with the app behind other windows (ADR 0040). */
+  voiceEverywhere: boolean;
   /** Commands that run in the background, apart from the sessions (a database proxy, a tunnel). */
   background: BackgroundCommand[];
 }
@@ -88,6 +105,8 @@ export const DEFAULT_PREFERENCES: Preferences = {
   defaultFolder: '',
   favoriteFolders: [],
   agentCommands: NO_AGENT_COMMANDS,
+  accounts: [],
+  accountSwitch: 'ask',
   layout: DEFAULT_LAYOUT,
   shortcuts: DEFAULT_SHORTCUTS,
   prompts: factoryPrompts(DEFAULT_LANGUAGE),
@@ -100,6 +119,9 @@ export const DEFAULT_PREFERENCES: Preferences = {
   fallback: DEFAULT_FALLBACK,
   pulls: DEFAULT_PULLS_SETTINGS,
   phone: DEFAULT_PHONE_SETTINGS,
+  remote: DEFAULT_REMOTE_SETTINGS,
+  keepRunning: false,
+  voiceEverywhere: false,
   background: [],
 };
 
@@ -164,6 +186,8 @@ export function sanitizePreferences(input: Partial<Preferences> | undefined): Pr
         : '',
     favoriteFolders: sanitizeFavoriteFolders(p.favoriteFolders),
     agentCommands: sanitizeAgentCommands(p.agentCommands),
+    accounts: sanitizeAccounts(p.accounts),
+    accountSwitch: sanitizeSwitchMode(p.accountSwitch),
     layout: sanitizeLayout(p.layout),
     shortcuts,
     // Missing from what was saved (before prompts existed): the factory ones, in its language.
@@ -181,6 +205,9 @@ export function sanitizePreferences(input: Partial<Preferences> | undefined): Pr
     fallback: sanitizeFallback(p.fallback),
     pulls: sanitizePullsSettings(p.pulls),
     phone: sanitizePhoneSettings(p.phone),
+    remote: sanitizeRemoteSettings(p.remote),
+    keepRunning: p.keepRunning === true,
+    voiceEverywhere: p.voiceEverywhere === true,
     background: sanitizeBackgroundCommands(p.background),
   };
 }

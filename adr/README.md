@@ -40,6 +40,10 @@ Registro das decisões de arquitetura do agent-controller. Cada arquivo traz o c
 | [0034](0034-controle-pela-linha-de-comando.md) | Controle pela linha de comando (`aurelium`) e por MCP, com um socket local e um token por execução | Aceita |
 | [0035](0035-ambiente-do-shell-do-usuario.md) | O app lê uma vez o ambiente do shell do usuário (`.bashrc`, perfil do PowerShell) e o usa em tudo o que inicia; o agente continua sem shell | Aceita |
 | [0036](0036-orquestrador-nao-ide.md) | O Aurelium é um orquestrador de agentes, não uma IDE; saem Sonar, experimentos, temas importados, histórico do arquivo e `F12` | Aceita |
+| [0037](0037-contas-por-provedor.md) | Várias contas por provedor: o uso à vista, sem ler o login, e a troca de conta com a conversa junto | Aceita |
+| [0038](0038-sessoes-com-a-janela-fechada.md) | Fechar a janela pode deixar as sessões rodando, no mesmo processo | Aceita |
+| [0039](0039-sessoes-no-celular.md) | As sessões no celular: página servida pelo app, uma rede só, pareamento por código | Aceita |
+| [0040](0040-pedidos-por-voz.md) | Pedidos por voz com o ditado do sistema, mostrados antes de ir | Aceita |
 
 ## Status
 

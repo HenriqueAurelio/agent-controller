@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
-import { launch, removeDir, screenText, tempDir, type RunningApp } from './harness';
+import { launch, removeDir, screenText, tempDir, type RunningApp, moreOptions } from './harness';
 
 let userData: string;
 let folder: string;
@@ -41,7 +41,10 @@ async function create(page: Page, name: string, command: string | null, agent = 
   await dialog.getByLabel('Pasta').fill(folder);
   await dialog.getByLabel('Nome').fill(name);
   await dialog.getByRole('radio', { name: new RegExp(agent) }).check();
-  if (command !== null) await dialog.getByLabel('Comando').fill(command);
+  if (command !== null) {
+    await moreOptions(dialog);
+    await dialog.getByLabel('Comando').fill(command);
+  }
   await dialog.getByRole('button', { name: 'Criar e iniciar' }).click();
   await expect(dialog).toBeHidden();
   const item = page.locator('.session-item', { hasText: name });

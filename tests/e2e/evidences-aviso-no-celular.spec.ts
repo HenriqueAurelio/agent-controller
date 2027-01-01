@@ -47,6 +47,7 @@ test('evidences: the notices on the phone', async () => {
       await shot('03-telegram');
       return;
     }
+    await prefs.getByRole('tab', { name: 'Celular' }).click();
     const phone = prefs.getByTestId('phone-settings');
     await phone.scrollIntoViewIfNeeded();
     await shot('01-preferencias');

@@ -113,6 +113,7 @@ describe('codexUsageReader', () => {
       contextWindow: 258400,
       model: 'gpt-5.6-terra',
       planUsedPct: 12,
+      limits: { session: null, weekly: { usedPct: 12, resetsAt: null }, at: 0 },
     });
   });
 });

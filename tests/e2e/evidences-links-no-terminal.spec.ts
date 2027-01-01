@@ -7,7 +7,16 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { expect, test } from '@playwright/test';
-import { createSession, git, launch, removeDir, ROOT, screenText, tempDir } from './harness';
+import {
+  createSession,
+  git,
+  launch,
+  removeDir,
+  ROOT,
+  screenText,
+  tempDir,
+  openSessionTool,
+} from './harness';
 
 const PHASE = process.env.EVIDENCES_PHASE === 'antes' ? 'antes' : 'depois';
 const OUT = process.env.EVIDENCES_DIR || path.join(ROOT, 'evidences', 'images');
@@ -135,10 +144,7 @@ test('evidences: links in the terminal', async () => {
       id,
     );
     await page.evaluate((sessionId) => window.api.invoke('checks:run', sessionId), id);
-    await page
-      .locator('.session-header')
-      .getByRole('button', { name: /^Verificações/ })
-      .click();
+    await openSessionTool(page, '.checks-button');
     const dialog = page.getByRole('dialog', { name: 'Verificações' });
     const output = dialog.locator('.checks-output');
     await expect(output).toContainText('Found 1 error', { timeout: 60_000 });

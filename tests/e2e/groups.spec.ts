@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
-import { createSession, launch, removeDir, tempDir } from './harness';
+import { createSession, launch, removeDir, tempDir, openTool } from './harness';
 
 const item = (page: Page, name: string) =>
   page.locator('.session-item', { has: page.locator('.session-name', { hasText: name }) });
@@ -33,7 +33,7 @@ test('sessions are gathered in groups that fold, move, and come back after a res
     await createSession(page, 'Front', repo);
 
     // A new group starts from the folder in sight: its name, and the sessions open in it.
-    await page.getByRole('button', { name: /^Novo grupo/ }).click();
+    await openTool(page, 'new-group-button');
     let dialog = page.getByRole('dialog', { name: 'Novo grupo' });
     await expect(dialog.getByLabel('Nome do grupo')).toHaveValue('xxx-repo');
     await expect(dialog.getByRole('checkbox', { name: /Back/ })).toBeChecked();
@@ -148,7 +148,9 @@ test('a session can start a new group from its context menu', async () => {
     const { page } = running;
     await createSession(page, 'Implementação', folder);
 
+    await page.getByTestId('more-menu').click();
     await expect(page.getByTestId('new-group-button')).toBeVisible();
+    await page.keyboard.press('Escape');
     await item(page, 'Implementação').click({ button: 'right' });
     const menu = page.getByRole('menu', { name: 'Ações para Implementação' });
     await menu.getByRole('menuitem', { name: 'Novo grupo com Implementação' }).click();

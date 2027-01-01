@@ -2,7 +2,13 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { _electron, expect, type ElectronApplication, type Page } from '@playwright/test';
+import {
+  _electron,
+  expect,
+  type ElectronApplication,
+  type Locator,
+  type Page,
+} from '@playwright/test';
 import type { RendererApi } from '../../src/shared/ipc';
 
 declare global {
@@ -107,6 +113,37 @@ export async function createSession(
   await expect.poll(() => screenText(page, id), { timeout: 20_000 }).toMatch(/[>$#]/);
   return id;
 }
+
+/** Opens a screen or an action of the "more" menu of the list, by its test id. */
+export async function openTool(page: Page, testId: string) {
+  await page.getByTestId('more-menu').click();
+  await page.getByTestId(testId).click();
+}
+
+/**
+ * Opens something of the session in sight (queue, reviewer, checks, timeline): from its own button
+ * in the header, which is there while it has something to show, or from the "more" menu.
+ */
+export async function openSessionTool(page: Page, selector: string) {
+  const button = page.locator(`.session-header ${selector}`);
+  if (await button.isVisible()) return button.click();
+  await page.getByTestId('session-more').click();
+  const id = /(queue|reviewer|checks|timeline)/.exec(selector)![1]!;
+  await page
+    .getByRole('menu')
+    .locator(id === 'timeline' ? '.timeline-button' : `[data-testid="menu-${id}"]`)
+    .click();
+}
+
+/** How many checkpoints the timeline of the session in sight has, as the menu of the header says. */
+export async function expectTimeline(page: Page, count: string) {
+  await page.getByTestId('session-more').click();
+  await expect(page.locator('.timeline-button .count')).toHaveText(count, { timeout: 15_000 });
+  await page.keyboard.press('Escape');
+}
+
+/** Shows the options of a new session that are folded at first. */
+export const moreOptions = (dialog: Locator) => dialog.locator('.more-options > summary').click();
 
 /** Stops the agent of a session the way the user does: there is no button, only the palette. */
 export async function stop(page: Page, name: string) {
