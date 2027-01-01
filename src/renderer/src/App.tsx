@@ -17,10 +17,7 @@ import { ChangesPanel, type PanelMode } from './components/ChangesPanel';
 import { ChecksDialog } from './components/ChecksDialog';
 import { CloseSessionDialog } from './components/CloseSessionDialog';
 import { CommandPalette, type Command } from './components/CommandPalette';
-import { ExperimentCompare } from './components/ExperimentCompare';
-import { ExperimentDialog } from './components/ExperimentDialog';
 import { GroupDialog } from './components/GroupDialog';
-import { useCustomThemes } from './lib/codeThemes';
 import { NewSessionDialog } from './components/NewSessionDialog';
 import { Overview } from './components/Overview';
 import { TaskBoard } from './components/TaskBoard';
@@ -31,17 +28,14 @@ import { BackgroundCommands } from './components/BackgroundCommands';
 import { PreferencesDialog } from './components/PreferencesDialog';
 import { PromptDialog, type PromptContext } from './components/PromptDialog';
 import { FlowDialog } from './components/FlowDialog';
-import { SonarDialog } from './components/SonarDialog';
 import { BranchDialog } from './components/BranchDialog';
 import { PreviewPanel } from './components/PreviewPanel';
-import { useSonarRuns } from './lib/sonar';
 import { ReviewerDialog } from './components/ReviewerDialog';
 import { QueueDialog, sendQueueFailure, skipQueueItem } from './components/QueueDialog';
 import { TimelineDialog } from './components/TimelineDialog';
 import { Sidebar } from './components/Sidebar';
 import { TerminalArea, type TerminalAreaHandle } from './components/TerminalArea';
 import { useCheckpoints } from './lib/checkpoints';
-import { errorMessage } from './lib/format';
 import { rich, useT } from './lib/i18n';
 import { shortcutRecording } from './lib/shortcuts';
 import { buildCommands } from './lib/paletteCommands';
@@ -67,11 +61,8 @@ type Overlay =
   | 'group'
   | 'queue'
   | 'timeline'
-  | 'experiment'
-  | 'compare'
   | 'reviewer'
   | 'flow'
-  | 'sonar'
   | 'branch'
   | null;
 
@@ -97,7 +88,6 @@ export function App() {
   const agentCommands = useAppState((s) => s.prefs.agentCommands);
   const prompts = useAppState((s) => s.prefs.prompts);
   const t = useT();
-  const customThemes = useCustomThemes();
   const [overlay, setOverlay] = useState<Overlay>(null);
   /** The folder a new session was asked for, when it came from one dropped on the window. */
   const [newFolder, setNewFolder] = useState<string | undefined>(undefined);
@@ -144,19 +134,9 @@ export function App() {
   const [backgroundFocus, setBackgroundFocus] = useState<{ id: string } | null>(null);
   // Bumped by the palette: the board opens its dialog of a new card.
   const [boardNewCard, setBoardNewCard] = useState(0);
-  /** The experiment whose attempts the comparison shows. */
-  const [comparing, setComparing] = useState<string | null>(null);
   const [flowGroupId, setFlowGroupId] = useState<string | null>(null);
   const flowGroup = groups.find((g) => g.id === flowGroupId);
-  const [sonarGroupId, setSonarGroupId] = useState<string | null>(null);
-  const sonarGroup = groups.find((g) => g.id === sonarGroupId);
-  const sonarRuns = useSonarRuns();
   const metrics = useAppState((s) => s.metrics);
-  const [sonarError, setSonarError] = useState<string | null>(null);
-  const runSonar = useCallback((sessionId: string) => {
-    setSonarError(null);
-    window.api.invoke('sonar:run', sessionId).catch((err) => setSonarError(errorMessage(err)));
-  }, []);
   const terminals = useRef<TerminalAreaHandle>(null);
   // `Ctrl+click` on a path in a terminal: the changes panel opens on all files, at that line.
   useEffect(
@@ -630,7 +610,6 @@ export function App() {
         shortcuts,
         prompts,
         theme,
-        customThemes,
         metrics,
         runAction,
         showPanel,
@@ -639,7 +618,6 @@ export function App() {
         duplicate,
         openPrompt,
         editGroup,
-        runSonar,
         openOverlay: setOverlay,
         openNewTask: () => {
           setOverlay(null);
@@ -663,9 +641,7 @@ export function App() {
       openPrompt,
       editGroup,
       theme,
-      customThemes,
       t,
-      runSonar,
       metrics,
     ],
   );
@@ -729,18 +705,9 @@ export function App() {
       <Sidebar
         onNew={(groupId) => openNew(undefined, groupId)}
         onEditGroup={editGroup}
-        onNewExperiment={() => setOverlay('experiment')}
-        onCompare={(experimentId) => {
-          setComparing(experimentId);
-          setOverlay('compare');
-        }}
         onFlow={(group) => {
           setFlowGroupId(group.id);
           setOverlay('flow');
-        }}
-        onSonar={(group) => {
-          setSonarGroupId(group.id);
-          setOverlay('sonar');
         }}
         onPreferences={() => runAction('preferences')}
         onClose={requestClose}
@@ -804,7 +771,6 @@ export function App() {
             timeline={timeline}
             shortcuts={shortcuts}
             ports={metrics[selected.id]?.ports ?? []}
-            sonar={sonarRuns[selected.id]}
             onChangeFolder={changeFolder}
             onTogglePanel={togglePanel}
             onToggleAux={() => runAction('toggleAux')}
@@ -813,16 +779,7 @@ export function App() {
               setView(null);
               setPreviewUrl(`http://localhost:${port}`);
             }}
-            onRunSonar={() => runSonar(selected.id)}
           />
-        )}
-        {sonarError && (
-          <div className="banner error" role="alert" data-testid="sonar-error">
-            <span>{sonarError}</span>
-            <button className="icon-button" onClick={() => setSonarError(null)}>
-              ×
-            </button>
-          </div>
         )}
         {sharing && (
           <div className="banner" role="status">
@@ -882,7 +839,6 @@ export function App() {
               onSendProblems={sendProblems}
               onSendReview={() => void sendReview(selected.id).catch(() => {})}
               onSendSearch={(text) => openPrompt(undefined, {}, [selected.id], text)}
-              sonarRun={sonarRuns[selected.id]}
               requestedBase={panelBase}
               requestedFile={panelFileRequest?.sessionId === selected.id ? panelFileRequest : null}
               requestedLocation={panelLocation?.sessionId === selected.id ? panelLocation : null}
@@ -928,27 +884,6 @@ export function App() {
       )}
       {dropping && <div className="drop-hint">{t('app.dropHint')}</div>}
       {overlay === 'prefs' && <PreferencesDialog onClose={closeOverlay} />}
-      {overlay === 'experiment' && (
-        <ExperimentDialog
-          onClose={closeOverlay}
-          onCreated={(created) => {
-            closeOverlay();
-            // The first attempt is in sight, and every agent was started by the app.
-            const first = created.sessionIds[0];
-            if (first) store.select(first);
-          }}
-        />
-      )}
-      {overlay === 'compare' && comparing && (
-        <ExperimentCompare
-          experimentId={comparing}
-          onClose={closeOverlay}
-          onOpenSession={(sessionId) => {
-            closeOverlay();
-            store.select(sessionId);
-          }}
-        />
-      )}
       {overlay === 'reviewer' && selected && (
         <ReviewerDialog
           session={selected}
@@ -969,11 +904,7 @@ export function App() {
           session={selected}
           onClose={closeOverlay}
           onSendConflict={(text) => openPrompt(undefined, {}, [selected.id], text)}
-          onSendProblems={sendProblems}
         />
-      )}
-      {overlay === 'sonar' && sonarGroup && (
-        <SonarDialog key={sonarGroup.id} group={sonarGroup} onClose={closeOverlay} />
       )}
       {overlay === 'group' && (
         <GroupDialog

@@ -10,18 +10,11 @@ interface Props {
   onView(view: MainView): void;
   /** Without a group, asks for a new one. */
   onNewGroup(): void;
-  onNewExperiment(): void;
   onPreferences(): void;
 }
 
-/** The top of the list of sessions: the panels, a new group or experiment, the preferences. */
-export function SidebarToolbar({
-  view,
-  onView,
-  onNewGroup,
-  onNewExperiment,
-  onPreferences,
-}: Props) {
+/** The top of the list of sessions: the panels, a new group, the preferences. */
+export function SidebarToolbar({ view, onView, onNewGroup, onPreferences }: Props) {
   const t = useT();
   const shortcuts = useAppState((s) => s.prefs.shortcuts);
   // Background commands: how many run, and how many fell by themselves.
@@ -117,15 +110,6 @@ export function SidebarToolbar({
         onClick={onNewGroup}
       >
         ⊞
-      </button>
-      <button
-        className="icon-button"
-        title={t('command.newExperiment')}
-        aria-label={t('command.newExperiment')}
-        data-testid="new-experiment-button"
-        onClick={onNewExperiment}
-      >
-        ⑂
       </button>
       <button
         className="icon-button"

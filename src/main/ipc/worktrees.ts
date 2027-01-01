@@ -1,4 +1,4 @@
-// The channels of the copies of repositories (`git worktree`) and of the experiments in them.
+// The channels of the copies of repositories (`git worktree`).
 import fs from 'node:fs';
 import path from 'node:path';
 import { currentBranch } from '@core/git/GitService';
@@ -16,13 +16,13 @@ import { UserError } from '@shared/i18n';
 import type { WorktreeCopy, WorktreesInfo } from '@shared/ipc';
 import type { AppData } from '@core/store/appStore';
 import type { IpcKit } from './kit';
-import { command, experimentInput, str } from './args';
+import { command, str } from './args';
 
 /** Where the copies of the sessions go: the folder the user chose, or the default one. */
 export const worktreesFolder = (data: AppData) => data.worktrees.folder || defaultWorktreesFolder();
 
 export function registerWorktreesIpc(kit: IpcKit): void {
-  const { context, handle, session, manager, experiments, isFolder, remember } = kit;
+  const { context, handle, session, manager, isFolder } = kit;
   const worktreesInfo = async (): Promise<WorktreesInfo> => {
     const parent = worktreesFolder(context.data);
     const sessions = manager.list();
@@ -108,17 +108,4 @@ export function registerWorktreesIpc(kit: IpcKit): void {
     await removeWorktree(copy.folder);
     return worktreesInfo();
   });
-  handle('experiments:create', async (input) => {
-    const clean = experimentInput(input);
-    const created = await experiments.create(clean);
-    remember(clean.cwd);
-    return created;
-  });
-  handle('experiments:compare', (id) => experiments.compare(str(id, 'session', 64)));
-  handle('experiments:diff', (id, file) =>
-    experiments.diff(str(id, 'session', 64), str(file, 'file')),
-  );
-  handle('experiments:keep', (id, sessionId) =>
-    experiments.keep(str(id, 'session', 64), session(sessionId).id),
-  );
 }

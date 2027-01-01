@@ -2062,24 +2062,6 @@ textarea.prompt-text {
   border: 1px solid var(--border);
   border-radius: 4px;
 }
-.custom-themes {
-  margin: 4px 0 0;
-  padding: 0;
-  list-style: none;
-}
-.custom-themes li {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 2px 0;
-}
-.custom-theme-name {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 textarea.associations {
   width: 100%;
   margin-top: 4px;
@@ -2507,57 +2489,6 @@ textarea.associations {
   white-space: nowrap;
 }
 
-/* Experiments: the dialog that creates one and the comparison of its attempts (ADR 0022). */
-.experiment-dialog textarea {
-  resize: vertical;
-}
-.experiment-attempts {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-bottom: 6px;
-}
-.experiment-attempt {
-  display: grid;
-  grid-template-columns: 150px 1fr auto;
-  gap: 6px;
-}
-.dialog.experiment-compare {
-  width: min(1180px, 96vw);
-}
-.compare-prompt {
-  margin: 0 0 8px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.compare-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 13px;
-}
-.compare-table th {
-  padding: 4px 8px;
-  font-size: 12px;
-  font-weight: 500;
-  text-align: left;
-  color: var(--muted);
-}
-.compare-table td {
-  padding: 6px 8px;
-  vertical-align: top;
-  border-top: 1px solid var(--border);
-}
-.compare-sub {
-  display: block;
-  font-size: 11px;
-}
-.compare-add {
-  color: var(--done);
-}
-.compare-del {
-  color: var(--error);
-}
 .link-button {
   padding: 0;
   font-weight: 600;
@@ -2565,78 +2496,6 @@ textarea.associations {
   background: none;
   border: none;
   cursor: pointer;
-}
-.compare-ask,
-.compare-kept {
-  margin-top: 10px;
-  padding: 8px 10px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-}
-.compare-ask p,
-.compare-kept p {
-  margin: 0;
-}
-.compare-ask .dialog-actions {
-  margin-top: 8px;
-}
-.compare-kept ul {
-  margin: 6px 0 0;
-  padding-left: 18px;
-}
-.compare-heading {
-  margin: 14px 0 6px;
-  font-size: 13px;
-}
-.compare-files {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-}
-.compare-file {
-  padding: 2px 8px;
-  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
-  font-size: 12px;
-}
-.compare-file.selected {
-  border-color: var(--accent);
-}
-.compare-columns {
-  display: grid;
-  gap: 8px;
-  margin-top: 10px;
-}
-.compare-column {
-  min-width: 0;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-}
-.compare-column > header {
-  padding: 4px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  border-bottom: 1px solid var(--border);
-}
-.compare-column > p {
-  margin: 0;
-  padding: 8px;
-}
-.compare-diff {
-  max-height: 320px;
-  margin: 0;
-  padding: 6px 8px;
-  overflow: auto;
-  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
-  font-size: 12px;
-}
-.compare-line.add {
-  color: var(--done);
-}
-.compare-line.del {
-  color: var(--error);
-}
-.compare-line.hunk {
-  color: var(--muted);
 }
 .group-header .compare-button {
   visibility: visible;
@@ -3306,14 +3165,6 @@ textarea.associations {
   border-color: var(--waiting);
   color: var(--waiting);
 }
-.pull-tag.sonar-passed {
-  border-color: var(--done);
-  color: var(--done);
-}
-.pull-tag.sonar-failed {
-  border-color: var(--error);
-  color: var(--error);
-}
 .pull-meta {
   display: flex;
   flex-wrap: wrap;
@@ -3925,50 +3776,8 @@ textarea.associations {
   color: var(--waiting);
 }
 
-/* Sonar: the summary of a group and the result of a session. */
-.group-sonar {
-  font-size: 11px;
-  color: var(--muted);
-  white-space: nowrap;
-}
-.sonar-chip {
-  padding: 1px 8px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  font-size: 11px;
-  white-space: nowrap;
-}
-.sonar-chip.status-passed {
-  border-color: var(--done);
+.phone-test.ok {
   color: var(--done);
-}
-.sonar-chip.status-failed,
-.sonar-chip.status-error {
-  border-color: var(--error);
-  color: var(--error);
-}
-.sonar-chip.status-queued,
-.sonar-chip.status-running,
-.sonar-chip.status-processing {
-  border-color: var(--working);
-  color: var(--working);
-}
-.sonar-test.ok {
-  color: var(--done);
-}
-.group-sonar {
-  display: inline-flex;
-  gap: 4px;
-  flex-shrink: 0;
-}
-.group-sonar .sonar-ok {
-  color: var(--done);
-}
-.group-sonar .sonar-bad {
-  color: var(--error);
-}
-.group-sonar .sonar-run {
-  color: var(--working);
 }
 
 /* Cards from issues: the open issues of the repository, to pick from. */
@@ -4012,21 +3821,6 @@ textarea.associations {
 }
 .branch-warning {
   color: var(--waiting);
-}
-.branch-sonar {
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  padding: 6px 10px;
-}
-.branch-sonar p {
-  margin: 0;
-}
-.branch-sonar[data-status='passed'] {
-  border-color: var(--done);
-}
-.branch-sonar[data-status='failed'],
-.branch-sonar[data-status='error'] {
-  border-color: var(--error);
 }
 .branch-opened {
   display: flex;
@@ -4150,83 +3944,6 @@ textarea.associations {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-/* The history of a file: its commits, and the diff of the one picked. */
-.history-dialog {
-  width: min(1100px, 94vw);
-}
-.history-blame {
-  margin: 0 0 8px;
-  padding: 6px 10px;
-  border-left: 3px solid var(--accent);
-  background: var(--bg-raised);
-  font-size: 12px;
-}
-.history-body {
-  display: flex;
-  gap: 10px;
-  height: min(60vh, 520px);
-}
-.history-list {
-  flex: 0 0 300px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  overflow: auto;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-}
-.history-commit {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-  width: 100%;
-  padding: 6px 8px;
-  border: none;
-  border-bottom: 1px solid var(--border);
-  border-radius: 0;
-  background: transparent;
-  text-align: left;
-  font-size: 12px;
-}
-.history-commit.current {
-  background: var(--bg-selected);
-}
-.history-subject {
-  font-weight: 600;
-}
-.history-diff {
-  flex: 1;
-  min-width: 0;
-  overflow: auto;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-}
-
-/* Where a name is declared, when there is more than one place. */
-.definition-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  max-height: 50vh;
-  overflow: auto;
-}
-.definition-list button {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  width: 100%;
-  border: none;
-  border-bottom: 1px solid var(--border);
-  border-radius: 0;
-  background: transparent;
-  text-align: left;
-}
-.definition-place {
-  font-family: Consolas, 'DejaVu Sans Mono', monospace;
-  font-size: 12px;
 }
 
 /* Token spend: tiles of totals, the spend of each day, and what spent the most. */

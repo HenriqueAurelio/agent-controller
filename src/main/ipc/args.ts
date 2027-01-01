@@ -4,13 +4,6 @@ import type { PreviewBounds } from '@shared/preview';
 import { USAGE_PERIODS, type UsagePeriod } from '@shared/usage';
 import { AGENT_COMMAND_LIMIT, sanitizeAgentCommand } from '@shared/agents';
 import {
-  ATTEMPTS_MAX,
-  EXPERIMENT_NAME_LIMIT,
-  EXPERIMENT_PROMPT_LIMIT,
-  type AttemptSpec,
-  type NewExperimentInput,
-} from '@shared/experiments';
-import {
   TASK_DESCRIPTION_LIMIT,
   TASK_TITLE_LIMIT,
   TASKS_PER_PASTE_LIMIT,
@@ -254,30 +247,6 @@ export const queueUpdate = (value: unknown): QueueItemUpdate => {
     ...(v.condition !== undefined && { condition: condition(v.condition) }),
   };
 };
-
-export function experimentInput(value: unknown): NewExperimentInput {
-  const v = (value && typeof value === 'object' ? value : {}) as Record<string, unknown>;
-  if (!Array.isArray(v.attempts) || v.attempts.length > ATTEMPTS_MAX) {
-    throw new UserError('error.experiment.attempts', { min: 1, max: ATTEMPTS_MAX });
-  }
-  const attempts = v.attempts.map((raw: unknown): AttemptSpec => {
-    const a = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
-    if (!AGENT_PROFILE_IDS.includes(a.profile as never)) {
-      throw new UserError('error.unknownProfile');
-    }
-    return {
-      profile: a.profile as AttemptSpec['profile'],
-      ...(typeof a.command === 'string' && a.command.trim() && { command: command(a.command) }),
-    };
-  });
-  return {
-    name: str(v.name, 'name', EXPERIMENT_NAME_LIMIT * 4),
-    cwd: str(v.cwd, 'folder'),
-    prompt: str(v.prompt, 'text', EXPERIMENT_PROMPT_LIMIT),
-    base: str(v.base, 'branch', 200),
-    attempts,
-  };
-}
 
 export function taskInput(value: unknown): NewTasksInput {
   const v = (value && typeof value === 'object' ? value : {}) as Record<string, unknown>;

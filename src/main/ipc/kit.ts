@@ -17,7 +17,6 @@ export interface IpcKit extends Pick<
   | 'checkpoints'
   | 'overlaps'
   | 'queue'
-  | 'experiments'
   | 'tasks'
   | 'reviewer'
   | 'flows'

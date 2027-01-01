@@ -1,8 +1,7 @@
 // What a row of the list of sessions shows: a session (its name, marks and buttons) and the header
-// of a group (its Sonar summary and buttons). The keyboard and the dragging stay in the Sidebar.
+// of a group (its buttons). The keyboard and the dragging stay in the Sidebar.
 import { useEffect, useRef, useState } from 'react';
 import type { SessionMetrics } from '@shared/ipc';
-import { sonarSummary, type SonarRun } from '@shared/sonar';
 import type { SessionGroup, SessionView } from '@shared/session';
 import { formatCpu, formatMemory, PROFILE_LABEL } from '../lib/format';
 import { useT } from '../lib/i18n';
@@ -167,65 +166,21 @@ export function SessionItemContent({
   );
 }
 
-/** How the analyses of the sessions of a group went: passed, failed, running. */
-export function GroupSonar({ runs }: { runs: (SonarRun | undefined)[] }) {
-  const t = useT();
-  const summary = sonarSummary(runs);
-  if (summary.passed + summary.failed + summary.running === 0) return null;
-  return (
-    <span
-      className="group-sonar"
-      data-testid="group-sonar-summary"
-      data-passed={summary.passed}
-      data-failed={summary.failed}
-      data-running={summary.running}
-      title={[
-        t('sonar.summaryHint'),
-        summary.passed > 0 && t('sonar.summary.passed', { count: summary.passed }),
-        summary.failed > 0 && t('sonar.summary.failed', { count: summary.failed }),
-        summary.running > 0 && t('sonar.summary.running', { count: summary.running }),
-      ]
-        .filter(Boolean)
-        .join('\n')}
-    >
-      {summary.passed > 0 && <span className="sonar-ok">{summary.passed}✓</span>}
-      {summary.failed > 0 && <span className="sonar-bad">{summary.failed}✗</span>}
-      {summary.running > 0 && <span className="sonar-run">{summary.running}…</span>}
-    </span>
-  );
-}
-
 /** The buttons at the end of the header of a group. */
 export function GroupActions({
   group,
-  onSonar,
   onNew,
   onFlow,
-  onCompare,
   onEdit,
 }: {
   group: SessionGroup;
-  onSonar(): void;
   onNew(): void;
   onFlow(): void;
-  onCompare(experimentId: string): void;
   onEdit(): void;
 }) {
   const t = useT();
   return (
     <>
-      <button
-        className="icon-button item-button sonar-button"
-        title={t('sonar.buttonHint', { name: group.name })}
-        aria-label={t('sonar.title', { name: group.name })}
-        data-testid="sonar-button"
-        onClick={(e) => {
-          e.stopPropagation();
-          onSonar();
-        }}
-      >
-        ◈
-      </button>
       <button
         className="icon-button item-button"
         title={t('group.newSession', { name: group.name })}
@@ -267,20 +222,6 @@ export function GroupActions({
       >
         ⇢
       </button>
-      {group.experimentId && (
-        <button
-          className="icon-button item-button compare-button"
-          title={t('group.compare', { name: group.name })}
-          aria-label={t('group.compare', { name: group.name })}
-          data-testid="compare-button"
-          onClick={(e) => {
-            e.stopPropagation();
-            onCompare(group.experimentId!);
-          }}
-        >
-          ⇄
-        </button>
-      )}
       <button
         className="icon-button item-button"
         title={t('group.edit', { name: group.name })}

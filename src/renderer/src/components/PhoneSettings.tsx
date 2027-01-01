@@ -108,7 +108,7 @@ export function PhoneSettings() {
               </button>
             </div>
             {info?.secureStorage === false && (
-              <span className="form-error">{t('sonar.noVault')}</span>
+              <span className="form-error">{t('prefs.noVault')}</span>
             )}
           </label>
           <label className="field">
@@ -151,7 +151,7 @@ export function PhoneSettings() {
             </button>
             {result && (
               <span
-                className={result.ok ? 'sonar-test ok' : 'form-error'}
+                className={result.ok ? 'phone-test ok' : 'form-error'}
                 data-testid="phone-test-result"
               >
                 {result.text}

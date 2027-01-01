@@ -1,11 +1,9 @@
-import type { CodeThemeData } from '@shared/codeThemes';
 import type { ThemeName } from '@shared/prefs';
 
 /** A color theme of the code by id, with its colors when the user imported it. */
 export interface CodeThemeRequest {
   id: string;
   kind: ThemeName;
-  data?: CodeThemeData | null;
 }
 
 /** Parent → diff frame. */
@@ -80,10 +78,6 @@ export type FrameMessage =
   | { type: 'contextmenu'; x: number; y: number; selection: string }
   /** The user wants to comment these lines of the file; `snippet` is their text. */
   | { type: 'comment-start'; path: string; startLine: number; endLine: number; snippet: string }
-  /** F12 or the menu: where is the name under the cursor declared? */
-  | { type: 'definition'; word: string }
-  /** The answer to `request-line`. */
-  | { type: 'line'; path: string; line: number }
   /** A comment drawn in the editor was clicked: open it to edit or delete. */
   | { type: 'comment-open'; id: string }
   /** The answer to `request-selection`. */

@@ -19,7 +19,6 @@ import { repositoryRoot } from '@core/git/GitService';
 import { cleanDiscarded } from '@core/git/GitWriteService';
 import { MetricsSampler } from '@core/metrics/MetricsSampler';
 import { TailFeed } from '@core/sessions/TailFeed';
-import { ExperimentService } from '@core/experiments/ExperimentService';
 import { TaskBoard } from '@core/tasks/TaskBoard';
 import { HandoffService } from '@core/handoff/HandoffService';
 import { FlowEngine } from '@core/handoff/FlowEngine';
@@ -28,10 +27,7 @@ import { BackgroundService } from '@core/background/BackgroundService';
 import { ReviewStore } from '@core/review/ReviewStore';
 import { parseCopyPatterns } from '@core/git/copyIntoWorktree';
 import { listeningPorts } from '@core/metrics/ports';
-import { SonarService } from '@core/sonar/SonarService';
-import { SonarConfigStore } from '@core/sonar/SonarConfigStore';
-import { currentBranch, headCommit } from '@core/git/GitService';
-import { SonarTokens } from './sonarTokens';
+import { SecretStore } from './secretStore';
 import { Preview } from './preview';
 import { sendToPhone } from '@core/notify/phonePush';
 import { defaultWorktreesFolder } from '@core/git/WorktreeService';
@@ -43,7 +39,6 @@ import { turnEdge } from '@core/sessions/turns';
 import { installAgentctl } from '@core/signals/agentctlInstall';
 import { createSocketPath, HookServer } from '@core/signals/HookServer';
 import { createAppStore, type AppData } from '@core/store/appStore';
-import { CodeThemeStore } from '@core/store/codeThemeStore';
 import { folderKey } from '@core/store/recentFolders';
 import {
   chooseGpuMode,
@@ -260,7 +255,7 @@ export async function startApp(): Promise<void> {
     send('app:focusSession', sessionId);
   };
   // The same notices on the phone (ADR 0033): only the title and the short line.
-  const phoneTokens = new SonarTokens(path.join(userData, 'phone-token.json'));
+  const phoneTokens = new SecretStore(path.join(userData, 'phone-token.json'));
   const sendPhone = (title: string, body: string) => {
     const settings = data.prefs.phone;
     const token = settings.provider === 'telegram' ? phoneTokens.get('telegram') : null;
@@ -447,22 +442,6 @@ export async function startApp(): Promise<void> {
 
   const detectAgents = agentDetector(userEnv, TEST_SHELL);
 
-  const experiments = new ExperimentService({
-    manager,
-    file: path.join(userData, 'experiments.json'),
-    worktrees: () => ({
-      parent: data.worktrees.folder || defaultWorktreesFolder(),
-      setup: data.worktrees.setup,
-      copy: parseCopyPatterns(data.worktrees.copy),
-    }),
-    // The watcher of the panel holds the folder open; on Windows that keeps it from going.
-    beforeRemove: async (sessionId) => {
-      changes.close(sessionId);
-      await checkpoints.removeAll(sessionId).catch(() => 0);
-    },
-    describeError: (err) => errorText(data.prefs.language, err),
-  });
-
   // The cards that become sessions; a card's column is read from its session (ADR 0025).
   const tasks = new TaskBoard({
     manager,
@@ -564,49 +543,11 @@ export async function startApp(): Promise<void> {
   review.on('changed', (sessionId, comments) => send('review:changed', sessionId, comments));
   manager.on('removed', (id) => review.forget(id));
 
-  // Sonar (docs/planos/sonar-por-grupo-e-worktree.md): set up per group, analysed per session.
-  const sonarService = new SonarService({
-    workDirectory: path.join(userData, 'sonar-work'),
-    describeError: (err) => errorText(data.prefs.language, err),
-  });
-  const sonarConfigs = new SonarConfigStore(path.join(userData, 'sonar.json'));
-  const sonarTokens = new SonarTokens(path.join(userData, 'sonar-tokens.json'));
-  sonarService.on('changed', (sessionId, run) => send('sonar:changed', sessionId, run));
   // The preview of a local page, over the place of the terminal (ADR 0031).
   const preview = new Preview(
     () => window,
     (state) => send('preview:changed', state),
   );
-  const startSonar = async (sessionId: string) => {
-    const s = manager.get(sessionId);
-    const config = s?.groupId ? sonarConfigs.get(s.groupId) : null;
-    if (!s || !s.groupId || !config || !config.enabled) {
-      throw new UserError('error.sonar.notConfigured');
-    }
-    const token = sonarTokens.get(s.groupId);
-    if (!token) throw new UserError('error.sonar.noToken');
-    const [branch, commit] = await Promise.all([
-      currentBranch(s.cwd).catch(() => null),
-      headCommit(s.cwd).catch(() => null),
-    ]);
-    sonarService.start({
-      sessionId,
-      repoKey: s.groupId,
-      cwd: s.cwd,
-      branch,
-      commit,
-      config,
-      token,
-    });
-  };
-  manager.on('removed', (id) => sonarService.forget(id));
-  manager.on('transition', ({ session, previous }) => {
-    const edge = turnEdge(session.status, previous);
-    if (edge === 'started') sonarService.cancel(session.id);
-    if (edge !== 'ended' || !session.groupId) return;
-    const config = sonarConfigs.get(session.groupId);
-    if (config?.enabled && config.onTurnEnd) void startSonar(session.id).catch(() => {});
-  });
   background.on('data', (id, chunk) => send('background:data', id, chunk));
   background.on('notice', ({ command, exitCode }) => {
     showNotice(
@@ -633,7 +574,6 @@ export async function startApp(): Promise<void> {
     checkpoints,
     overlaps,
     queue,
-    experiments,
     tasks,
     reviewer,
     flows,
@@ -646,15 +586,8 @@ export async function startApp(): Promise<void> {
     preview,
     shotsDir: path.join(userData, 'shots'),
     phone: { tokens: phoneTokens, send: sendPhone },
-    sonar: {
-      service: sonarService,
-      configs: sonarConfigs,
-      tokens: sonarTokens,
-      start: startSonar,
-    },
     data,
     discardDir,
-    codeThemes: new CodeThemeStore(path.join(userData, 'themes')),
     send,
     testMode: TEST_SHELL,
     gpuMode,
@@ -754,7 +687,6 @@ export async function startApp(): Promise<void> {
     tails.dispose();
     changes.dispose();
     overlaps.dispose();
-    sonarService.dispose();
     reviewer.dispose();
     flows.dispose();
     tasks.dispose();

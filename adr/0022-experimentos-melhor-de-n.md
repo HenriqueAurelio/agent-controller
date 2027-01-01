@@ -1,6 +1,6 @@
 # 0022 — Experimentos: o mesmo pedido em várias cópias
 
-- **Status:** Aceita
+- **Status:** Substituída pela [ADR 0036](0036-orquestrador-nao-ide.md)
 - **Data:** 2026-10-17
 - **Amplia:** [ADR 0017](0017-sessoes-em-worktree.md) (cada tentativa é uma sessão em worktree) e [ADR 0015](0015-app-escreve-no-terminal-a-pedido.md) (o app escreve o pedido no terminal do agente). É a funcionalidade 17 de [`docs/funcionalidades`](../docs/funcionalidades/melhor-de-n/README.md).
 

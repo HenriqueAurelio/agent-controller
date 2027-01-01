@@ -1,11 +1,8 @@
-// The channels of pull requests, of the branch of a copy on its way to one, of Sonar and of the
-// notices on the phone: the services outside the machine the app reads and, on a click, writes.
-import { headCommit } from '@core/git/GitService';
+// The channels of pull requests, of the branch of a copy on its way to one and of the notices on
+// the phone: the services outside the machine the app reads and, on a click, writes.
 import { branchState, pushBranch, updateFromBase } from '@core/git/BranchFlow';
 import { pullBody, type BranchInfo } from '@shared/branch';
 import { sessionsForPull } from '../pullSessions';
-import { SonarApi } from '@core/sonar/SonarApi';
-import { sanitizeSonarConfig, SONAR_TOKEN_LIMIT, type SonarGroupInfo } from '@shared/sonar';
 import { UserError } from '@shared/i18n';
 import { sanitizePreferences } from '@shared/prefs';
 import { FORGES, normalizeRepo, pullSummary } from '@shared/pulls';
@@ -27,11 +24,8 @@ export function registerPullsIpc(kit: IpcKit): void {
     const { s, state, repo } = await copyBranch(id);
     const card = tasks.findBySession(s.id);
     const issue = card?.issue ?? null;
-    const sonar = s.groupId ? context.sonar.configs.get(s.groupId) : null;
     return {
       branch: state.branch,
-      head: (await headCommit(s.cwd).catch(() => null)) ?? '',
-      sonarBeforePull: Boolean(sonar?.enabled && sonar.beforePull),
       base: state.base,
       ahead: state.ahead,
       subjects: state.subjects,
@@ -112,69 +106,6 @@ export function registerPullsIpc(kit: IpcKit): void {
       deleteBranch: o.deleteBranch === true,
     });
   });
-  const sonarGroup = (groupId: string): SonarGroupInfo => ({
-    config: context.sonar.configs.get(groupId),
-    hasToken: context.sonar.tokens.has(groupId),
-    secureStorage: context.sonar.tokens.available(),
-  });
-  const knownGroup = (id: unknown) => {
-    const groupId = str(id, 'group', 64);
-    if (!manager.listGroups().some((g) => g.id === groupId)) {
-      throw new UserError('error.invalidArgument', { name: { key: 'arg.group' } });
-    }
-    return groupId;
-  };
-  const sonarConfig = (value: unknown) => {
-    const config = sanitizeSonarConfig(value);
-    if (!config) throw new UserError('error.sonar.badConfig');
-    return config;
-  };
-  handle('sonar:group', (id) => sonarGroup(knownGroup(id)));
-  handle('sonar:configure', (id, config, token) => {
-    const groupId = knownGroup(id);
-    context.sonar.configs.set(groupId, config === null ? null : sonarConfig(config));
-    if (token === null || config === null) {
-      if (context.sonar.tokens.has(groupId)) context.sonar.tokens.set(groupId, null);
-    } else if (token !== undefined) {
-      const value = str(token, 'text', SONAR_TOKEN_LIMIT).trim();
-      if (value) {
-        if (!context.sonar.tokens.available()) throw new UserError('error.sonar.noVault');
-        context.sonar.tokens.set(groupId, value);
-      }
-    }
-    return sonarGroup(groupId);
-  });
-  handle('sonar:test', async (id, config, token) => {
-    const groupId = knownGroup(id);
-    const given = token === undefined ? '' : str(token, 'text', SONAR_TOKEN_LIMIT).trim();
-    const value = given || context.sonar.tokens.get(groupId);
-    if (!value) return { ok: false, error: t('error.sonar.noToken') };
-    try {
-      await new SonarApi(sonarConfig(config), value).test();
-      return { ok: true };
-    } catch (err) {
-      const status = (err as { status?: number | null }).status;
-      return {
-        ok: false,
-        error:
-          status === 401
-            ? t('error.sonar.badToken')
-            : status === 404
-              ? t('error.sonar.noProject')
-              : err instanceof Error
-                ? err.message
-                : String(err),
-      };
-    }
-  });
-  handle('sonar:run', (id) => context.sonar.start(session(id).id));
-  handle('sonar:runGroup', async (id) => {
-    const groupId = knownGroup(id);
-    for (const s of manager.list().filter((s) => s.groupId === groupId)) {
-      await context.sonar.start(s.id);
-    }
-  });
-  handle('sonar:runs', () => context.sonar.service.all());
   const phoneInfo = () => ({
     hasToken: context.phone.tokens.has('telegram'),
     secureStorage: context.phone.tokens.available(),
@@ -186,7 +117,7 @@ export function registerPullsIpc(kit: IpcKit): void {
     } else {
       const value = str(token, 'text', 200).trim();
       if (!/^\d+:[\w-]{20,}$/.test(value)) throw new UserError('error.phone.badToken');
-      if (!context.phone.tokens.available()) throw new UserError('error.sonar.noVault');
+      if (!context.phone.tokens.available()) throw new UserError('error.noVault');
       context.phone.tokens.set('telegram', value);
     }
     return phoneInfo();

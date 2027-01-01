@@ -1,9 +1,8 @@
 import { useEffect, useState, type DragEvent, type KeyboardEvent, type MouseEvent } from 'react';
-import { useSonarRuns } from '../lib/sonar';
 import { isHorizontal } from '@shared/layout';
 import { statusLabel, type SessionGroup, type SessionView } from '@shared/session';
 import { hint } from '../lib/format';
-import { GroupActions, GroupSonar, RenameInput, SessionItemContent } from './SidebarItems';
+import { GroupActions, RenameInput, SessionItemContent } from './SidebarItems';
 import { SidebarToolbar, type MainView } from './SidebarToolbar';
 import { useT } from '../lib/i18n';
 import { store, useAppState } from '../lib/store';
@@ -15,13 +14,7 @@ interface Props {
   onDuplicate(session: SessionView): void;
   /** Without a group, asks for a new one. */
   onEditGroup(group?: SessionGroup, initialSessionId?: string): void;
-  /** Asks for a new experiment: the same request in several copies. */
-  onNewExperiment(): void;
-  /** Opens the comparison of the attempts of an experiment. */
-  onCompare(experimentId: string): void;
   onFlow(group: SessionGroup): void;
-  /** "Repository validations → Sonar" of a group. */
-  onSonar(group: SessionGroup): void;
   /** The keyboard goes back to the terminal after an action in the list. */
   onDone(): void;
   /** Sessions picked with Ctrl+click, to send a prompt to all of them. */
@@ -42,10 +35,7 @@ export function Sidebar({
   onClose,
   onDuplicate,
   onEditGroup,
-  onNewExperiment,
-  onCompare,
   onFlow,
-  onSonar,
   onDone,
   marked,
   onMarkedChange,
@@ -53,7 +43,6 @@ export function Sidebar({
   view,
   onView,
 }: Props) {
-  const sonarRuns = useSonarRuns();
   const sessions = useAppState((s) => s.sessions);
   const groups = useAppState((s) => s.groups);
   const selectedId = useAppState((s) => s.selectedId);
@@ -385,14 +374,11 @@ export function Sidebar({
           {group.collapsed && unread && (
             <span className="badge group-badge" aria-label={t('group.unread')} />
           )}
-          <GroupSonar runs={members.map((m) => sonarRuns[m.id])} />
           <span className="spacer" />
           <GroupActions
             group={group}
-            onSonar={() => onSonar(group)}
             onNew={() => onNew(group.id)}
             onFlow={() => onFlow(group)}
-            onCompare={onCompare}
             onEdit={() => onEditGroup(group)}
           />
         </div>
@@ -418,7 +404,6 @@ export function Sidebar({
         view={view}
         onView={onView}
         onNewGroup={() => onEditGroup()}
-        onNewExperiment={onNewExperiment}
         onPreferences={onPreferences}
       />
       <ul className="session-list" role="listbox" aria-label={t('sidebar.list')}>

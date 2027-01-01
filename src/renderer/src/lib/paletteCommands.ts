@@ -13,7 +13,7 @@ import type { Translate } from '@shared/i18n';
 import { store } from './store';
 
 /** The dialogs a command of the palette opens. */
-export type CommandOverlay = 'experiment' | 'branch' | 'checks' | 'reviewer' | 'queue' | 'timeline';
+export type CommandOverlay = 'branch' | 'checks' | 'reviewer' | 'queue' | 'timeline';
 
 export interface CommandsInput {
   t: Translate;
@@ -23,7 +23,6 @@ export interface CommandsInput {
   shortcuts: Preferences['shortcuts'];
   prompts: PromptTemplate[];
   theme: Parameters<typeof themesOfKind>[0];
-  customThemes: Parameters<typeof themesOfKind>[1];
   metrics: ReturnType<typeof store.get>['metrics'];
   runAction(action: ShortcutAction): void;
   showPanel(mode: PanelMode): void;
@@ -32,7 +31,6 @@ export interface CommandsInput {
   duplicate(session: SessionView): void;
   openPrompt(promptId?: string): void;
   editGroup(group?: SessionGroup): void;
-  runSonar(sessionId: string): void;
   openOverlay(overlay: CommandOverlay): void;
   /** The board, with the dialog of a new card open. */
   openNewTask(): void;
@@ -48,7 +46,6 @@ export function buildCommands({
   shortcuts,
   prompts,
   theme,
-  customThemes,
   metrics,
   runAction,
   showPanel,
@@ -57,7 +54,6 @@ export function buildCommands({
   duplicate,
   openPrompt,
   editGroup,
-  runSonar,
   openOverlay,
   openNewTask,
   openPreview,
@@ -87,11 +83,6 @@ export function buildCommands({
     action('focusSidebar'),
     action('preferences'),
     action('newGroup', t('command.newGroup')),
-    {
-      id: 'new-experiment',
-      title: t('command.newExperiment'),
-      run: () => openOverlay('experiment'),
-    },
   ];
   for (const group of groups) {
     list.push({
@@ -136,11 +127,6 @@ export function buildCommands({
           const port = metrics[selected.id]?.ports?.[0];
           openPreview(`http://localhost:${port ?? 3000}`);
         },
-      },
-      {
-        id: 'sonar-run',
-        title: t('command.sonarRun', { name: selected.name }),
-        run: () => runSonar(selected.id),
       },
       {
         id: 'show-review',
@@ -250,7 +236,7 @@ export function buildCommands({
     });
   }
   // The code themes of the current kind, to switch from the keyboard.
-  for (const codeTheme of themesOfKind(theme, customThemes)) {
+  for (const codeTheme of themesOfKind(theme)) {
     list.push({
       id: `code-theme-${codeTheme.id}`,
       title: t('command.codeTheme', { name: codeThemeName(t, codeTheme) }),

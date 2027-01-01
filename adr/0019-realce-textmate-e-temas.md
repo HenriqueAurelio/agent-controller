@@ -2,6 +2,7 @@
 
 - **Status:** Aceita
 - **Data:** 2026-10-16
+- **Revisão (2027-01-01):** os temas importados saíram do app ([ADR 0036](0036-orquestrador-nao-ide.md)).
 - **Emenda:** [ADR 0004](0004-diff-monaco-e-git-cli.md), que carregava só o núcleo do Monaco e as gramáticas dele (Monarch), e [ADR 0007](0007-escopo-do-v1.md), que não previa temas de código. O resto das duas continua valendo.
 
 ## Contexto
