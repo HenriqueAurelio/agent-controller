@@ -149,6 +149,7 @@ Na página, cada sessão tem **Conversa**, **Mudanças** e **Terminal** (a tela 
 
 - **Quem tem um celular conectado controla os seus agentes**, e portanto pode rodar comandos no computador. Conecte só os seus; perdeu um, clique em **Desconectar** em Preferências → Celular.
 - **Com a janela fechada**, as sessões continuam: o app fica ao lado do relógio (a opção **Continuar as sessões quando eu fechar a janela** liga junto com o acesso). Elas não sobrevivem a desligar o computador nem a uma atualização do app. Para encerrar tudo, use o menu do ícone ou **Encerrar o Aurelium agora**.
+- **Não abriu no celular?** Na primeira vez o Windows pode perguntar se o Aurelium pode usar a rede: permita em redes **privadas**. No Linux, libere a porta 4517 no firewall, se houver um.
 - **O computador precisa estar ligado.** Na tomada, com o acesso ligado, o app evita que ele suspenda sozinho.
 
 As decisões estão nas ADRs [0038](adr/0038-sessoes-com-a-janela-fechada.md) e [0039](adr/0039-sessoes-no-celular.md).
