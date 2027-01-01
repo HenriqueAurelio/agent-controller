@@ -5,9 +5,14 @@ const KIND = 'agent-controller/preferences';
 export const PREFS_FILE_VERSION = 1;
 export const PREFS_FILE_MAX_BYTES = 1024 * 1024;
 
-/** The preferences as a file to keep or to take to another machine. Sessions are not in it. */
+/**
+ * The preferences as a file to keep or to take to another machine. Sessions are not in it, nor
+ * what belongs to this machine: the folders of its accounts and its access by phone.
+ */
 export function serializePreferences(prefs: Preferences): string {
-  return `${JSON.stringify({ kind: KIND, version: PREFS_FILE_VERSION, prefs }, null, 2)}\n`;
+  const { accounts: _accounts, remote: _remote, ...portable } = prefs;
+  const file = { kind: KIND, version: PREFS_FILE_VERSION, prefs: portable };
+  return `${JSON.stringify(file, null, 2)}\n`;
 }
 
 /**

@@ -4288,3 +4288,43 @@ textarea.associations {
 .empty-state .primary {
   margin-top: 8px;
 }
+
+.remote-code {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.remote-code img {
+  border-radius: 6px;
+}
+.remote-code input {
+  width: 100%;
+}
+.remote-devices {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.remote-devices li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 0;
+}
+.error-text {
+  color: var(--danger);
+}
+
+.voice-text {
+  width: 100%;
+  resize: vertical;
+}
+.voice-intent {
+  min-height: 1.4em;
+  margin: 8px 0;
+  font-weight: 600;
+}
+.voice-intent q {
+  display: block;
+  font-weight: 400;
+}

@@ -9,8 +9,8 @@ O pedido: menos editor de código e mais orquestrador, leve, usável pelo celula
 | 1 | Cortar o que é de IDE: Sonar, experimentos, temas importados, histórico do arquivo e `F12` | **feita** |
 | 2 | Contas: várias por provedor, uso de cada uma à vista, trocar a conta de uma sessão e continuar em outra quando uma esgota | **feita** |
 | 3 | Interface simples: o mínimo na tela, o resto quando houver motivo | **feita** |
-| 4 | Sessões vivas com a janela fechada e uso pelo celular (ver, responder, continuar e criar sessões) | pendente |
-| 5 | Comando por voz, no computador e no celular | pendente |
+| 4 | Sessões vivas com a janela fechada e uso pelo celular (ver, responder, continuar e criar sessões) | **feita** |
+| 5 | Comando por voz, no computador e no celular | **feita** |
 
 O que vem abaixo é o roteiro anterior (v0.3 a v0.6), guardado como registro. Os itens 5 (Sonar), 13 (`F12`) e 14 (histórico do arquivo) saíram do app.
 

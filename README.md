@@ -29,6 +29,8 @@ Ele **não é uma IDE**: para escrever código à mão, use o seu editor. Cada a
 |---|---|
 | Sessões | Claude Code e Codex em terminais reais, grupos por repositório, comando próprio por sessão (aliases e funções do seu shell), pastas recentes e favoritas, arrastar pasta para abrir; painel geral com todas as sessões numa grade; quadro de tarefas (cartões que viram sessões e andam sozinhos pelas colunas); revisor automático (uma segunda sessão lê cada turno e devolve observações); fluxos entre sessões (regras "quando A terminar, mandar isto para B", com aprovação e limite de voltas) |
 | Contas | Várias contas de cada provedor, com o uso de 5 horas e da semana à vista; quando uma esgota, a sessão continua em outra com a mesma conversa |
+| Celular | As sessões no navegador do celular: conversa, mudanças, terminal, responder, permitir, criar sessão; continuam com a janela do computador fechada |
+| Voz | Pedidos falados, no computador e no celular, mostrados antes de ir |
 | Estado e avisos | Estado de cada sessão pelos sinais do próprio agente, notificação do sistema, contador de "aguardando" no título da janela, pedidos de permissão respondidos pela barra lateral ou pela notificação |
 | Gastos | Tela de gastos de tokens: custo estimado e tokens por sessão (inclusive as fechadas), por tarefa, por modelo, por parte do trabalho (terminal, editar, ler, subagentes…) e por dia |
 | Isolamento | Cópia isolada por sessão (git worktree), com comando de preparo e limpeza; aviso quando sessões em cópias diferentes mudam o mesmo arquivo, com "provável conflito" quando as linhas se cruzam |
@@ -41,7 +43,7 @@ Ele **não é uma IDE**: para escrever código à mão, use o seu editor. Cada a
 | Terminal | Links com `Ctrl+clique` (`arquivo:linha` abre o editor do painel na linha, `http://…` abre o navegador), terminal auxiliar por sessão, layout configurável, atalhos editáveis e uso completo sem mouse |
 | Interface | Português, inglês e espanhol |
 
-**Próximos passos**, nesta ordem: sessões que continuam com a janela fechada, uso pelo celular e comando por voz. O estado de cada um está em [`docs/proximas-versoes.md`](docs/proximas-versoes.md).
+**Próximos passos:** o estado de cada item do rumo atual está em [`docs/proximas-versoes.md`](docs/proximas-versoes.md).
 
 A `v0.1.0` existe como release em rascunho, com os três instaladores, e ainda falta testá-la numa máquina limpa antes de publicar. O que falta está em [`docs/pendencias/primeira-release.md`](docs/pendencias/primeira-release.md).
 
@@ -131,6 +133,38 @@ Uma conta é uma pasta com o login do agente. O app acha as que já existem no c
 - **Mais uma conta:** **Preferências → Contas → Nova conta**. A primeira sessão nela pede o login, feito no próprio agente. Ali também se muda o nome, esconde-se uma conta e define-se o comando dela.
 
 O app nunca lê o seu login. A troca é entre contas do mesmo agente, e vale conferir se os termos do provedor permitem usar mais de uma. O porquê está na [ADR 0037](adr/0037-contas-por-provedor.md).
+
+### Usar pelo celular
+
+Ver as sessões, responder, permitir um pedido, ver o que mudou e abrir uma sessão nova, no navegador do celular. Não há aplicativo para instalar nem conta nossa: o celular fala direto com o seu computador.
+
+1. Em **Preferências → Celular**, ligue **Permitir ver e responder as sessões pelo celular**.
+2. Escolha a **rede**:
+   - **Tailscale** (recomendada): instale o [Tailscale](https://tailscale.com) no computador e no celular, com a mesma conta. Funciona fora de casa, e a conexão é cifrada.
+   - **Rede local:** só no mesmo Wi-Fi, e **sem cifra**. Use apenas numa rede em que você confia.
+   - **Só este computador:** para quem põe um túnel https na frente, como `tailscale serve --bg 4517`. Informe o endereço dele no campo.
+3. Clique em **Conectar um celular** e aponte a câmera para o código. Ele vale 5 minutos e uma vez só.
+
+Na página, cada sessão tem **Conversa**, **Mudanças** e **Terminal** (a tela como ela está, com as teclas dos menus). Escrever para uma sessão parada inicia o agente, com a conversa de antes. **+ Nova sessão** oferece as pastas que o computador já usa. O uso de cada conta aparece embaixo, e quando uma esgota dá para continuar na outra dali mesmo.
+
+- **Quem tem um celular conectado controla os seus agentes**, e portanto pode rodar comandos no computador. Conecte só os seus; perdeu um, clique em **Desconectar** em Preferências → Celular.
+- **Com a janela fechada**, as sessões continuam: o app fica ao lado do relógio (a opção **Continuar as sessões quando eu fechar a janela** liga junto com o acesso). Elas não sobrevivem a desligar o computador nem a uma atualização do app. Para encerrar tudo, use o menu do ícone ou **Encerrar o Aurelium agora**.
+- **O computador precisa estar ligado.** Na tomada, com o acesso ligado, o app evita que ele suspenda sozinho.
+
+As decisões estão nas ADRs [0038](adr/0038-sessoes-com-a-janela-fechada.md) e [0039](adr/0039-sessoes-no-celular.md).
+
+### Pedir por voz
+
+O **🎤** no topo da lista (ou `Ctrl+Shift+L`) abre um campo e, no Windows, o ditado do sistema (`Windows+H`). Diga, por exemplo:
+
+- "manda para Loja: rode os testes"
+- "abrir Loja"
+- "permitir" ou "negar"
+- "nova sessão em loja: arrume o menu"
+
+Sem um nome, o texto vai à sessão aberta. **O app mostra o que entendeu antes de fazer**; `Enter` confirma. Na mesma janela dá para fazer o atalho funcionar com o app atrás de outras janelas.
+
+No celular, o campo no fim da lista entende os mesmos pedidos. O botão de falar aparece só em página https (um túnel como o `tailscale serve`); sem ele, use o microfone do teclado. No Linux, use o ditado que você tiver instalado. O app não grava nem recebe áudio: quem escuta é o ditado do sistema ou do navegador ([ADR 0040](adr/0040-pedidos-por-voz.md)).
 
 ### Grupos de sessões
 
@@ -251,7 +285,7 @@ Quando o agente pede permissão ("posso rodar `npm install`?"), a sessão ganha,
 
 #### Avisar no celular
 
-Os mesmos avisos (aguardando você, terminou, pedido de permissão e vigia do PR) podem chegar também ao celular. Escolha em **Preferências → Geral → Avisar no celular**:
+Os mesmos avisos (aguardando você, terminou, pedido de permissão e vigia do PR) podem chegar também ao celular. Escolha em **Preferências → Celular → Avisar no celular**:
 
 - **ntfy:** instale o app ntfy no celular. No Aurelium, clique em **Gerar outro** para ter um tópico difícil de adivinhar e assine o mesmo tópico no celular. O servidor de fábrica é o público, `https://ntfy.sh`; troque pelo seu, se tiver um.
 - **Telegram:** crie um bot com o @BotFather, cole o token e clique em **Guardar** (ele fica no cofre do sistema e não aparece mais), e escreva o número do seu chat com o bot.
@@ -660,7 +694,7 @@ O Claude Code não tem essa tela: os avisos funcionam sem você fazer nada. Os d
 
 ## Limitações do v1
 
-- **Fechar o app encerra todos os agentes**, mesmo no meio de uma tarefa. O app pede confirmação antes, listando as sessões que serão encerradas. Ao reabrir, as sessões voltam com nome, pasta e agente, paradas, e cada uma inicia quando você a abre, retomando a conversa dela ([Retomar a conversa](#retomar-a-conversa)). Encerrar os agentes leva alguns segundos, com a janela já fechada; se você abrir o app nesse meio-tempo, ele abre assim que o anterior terminar de sair.
+- **Fechar o app encerra todos os agentes**, mesmo no meio de uma tarefa, a menos que você ligue [continuar com a janela fechada](#usar-pelo-celular). O app pede confirmação antes, listando as sessões que serão encerradas. Ao reabrir, as sessões voltam com nome, pasta e agente, paradas, e cada uma inicia quando você a abre, retomando a conversa dela ([Retomar a conversa](#retomar-a-conversa)). Encerrar os agentes leva alguns segundos, com a janela já fechada; se você abrir o app nesse meio-tempo, ele abre assim que o anterior terminar de sair.
 - **O painel de mudanças faz pouco no git, de propósito.** Marca para o commit, faz commit e descarta um arquivo por vez. Não há push, pull, branch, merge, stash, `--amend`, stage de trechos nem "descartar tudo"; para isso, use o git ou peça ao agente. É mais seguro editar e operar com o agente parado. Fora do painel, o app só cria e remove as [cópias isoladas](#cópia-isolada-git-worktree) e a branch nova de cada uma, e guarda os [checkpoints](#linha-do-tempo-e-checkpoints) em refs próprias; nunca faz push nem apaga uma branch.
 - **O painel de mudanças exige git**, instalado e com a pasta da sessão dentro de um repositório. Sem isso, ele explica o que falta.
 - **"Aguardando você" não é infalível.** Ver "Possivelmente aguardando" acima.

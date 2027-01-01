@@ -64,6 +64,11 @@ export class UsageTracker extends EventEmitter<UsageEvents> {
     }
   }
 
+  /** The conversation file of the session, once its agent named it. */
+  fileOf(id: string): string | undefined {
+    return this.tracked.get(id)?.tail.path;
+  }
+
   usageOf(id: string): SessionUsage | undefined {
     return this.tracked.get(id)?.last ?? undefined;
   }

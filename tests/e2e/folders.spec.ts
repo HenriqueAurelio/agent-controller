@@ -140,7 +140,7 @@ test('a session changes folder, and a running agent is opened again in the new o
   await dialog.getByRole('button', { name: 'Cancelar' }).click();
 
   await expect(item).not.toHaveAttribute('data-state', 'parada');
-  await expect(header).toHaveText(first);
+  await expect(header).toHaveText(path.basename(first));
 
   // Stopped: nothing to end, the folder just changes.
   await stop(page, 'Móvel');
@@ -150,7 +150,7 @@ test('a session changes folder, and a running agent is opened again in the new o
   await dialog.getByLabel('Pasta').fill(second);
   await dialog.getByRole('button', { name: 'Trocar pasta' }).click();
   await expect(dialog).toBeHidden();
-  await expect(header).toHaveText(second);
+  await expect(header).toHaveText(path.basename(second));
   await expect(item).toHaveAttribute('data-state', 'parada');
 
   // Enter in the terminal of a stopped session starts it again.
@@ -164,7 +164,7 @@ test('a session changes folder, and a running agent is opened again in the new o
   await dialog.getByRole('list', { name: 'Recentes' }).getByRole('button', { name: first }).click();
   await dialog.getByRole('button', { name: 'Encerrar e trocar' }).click();
   await expect(dialog).toBeHidden();
-  await expect(header).toHaveText(first);
+  await expect(header).toHaveText(path.basename(first));
   await expect(item).not.toHaveAttribute('data-state', 'parada');
   await runInTerminal(page, id, PWD, `aqui=[${first}]`);
 });

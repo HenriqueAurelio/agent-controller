@@ -11,6 +11,7 @@ import { store, useAppState } from '../lib/store';
 
 interface Props {
   onNew(request?: NewSessionRequest): void;
+  onVoice(): void;
   onPreferences(): void;
   onClose(session: SessionView): void;
   onDuplicate(session: SessionView): void;
@@ -33,6 +34,7 @@ type SessionContextMenu = { session: SessionView; x: number; y: number };
 
 export function Sidebar({
   onNew,
+  onVoice,
   onPreferences,
   onClose,
   onDuplicate,
@@ -406,6 +408,7 @@ export function Sidebar({
         view={view}
         onView={onView}
         onNew={() => onNew()}
+        onVoice={onVoice}
         onNewGroup={() => onEditGroup()}
       />
       <ul className="session-list" role="listbox" aria-label={t('sidebar.list')}>

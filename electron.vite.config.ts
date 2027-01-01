@@ -55,6 +55,8 @@ export default defineConfig({
           index: resolve(__dirname, 'src/renderer/index.html'),
           // Monaco gets a page of its own, shown in an iframe (see DiffView.tsx).
           diff: resolve(__dirname, 'src/renderer/diff.html'),
+          // The page the phone opens, served by src/core/remote.
+          phone: resolve(__dirname, 'src/renderer/phone.html'),
         },
       },
     },

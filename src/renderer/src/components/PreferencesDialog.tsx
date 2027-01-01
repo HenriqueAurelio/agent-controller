@@ -23,13 +23,14 @@ import { PromptsEditor } from './PromptsEditor';
 import { ShortcutsEditor } from './ShortcutsEditor';
 import { OverlapsSettings } from './OverlapsSettings';
 import { WorktreesSettings } from './WorktreesSettings';
-import { PhoneSettings } from './PhoneSettings';
+import { RemoteSettings } from './RemoteSettings';
 
 const set = (patch: Partial<Preferences>) => void window.api.invoke('prefs:set', patch);
 
 const TABS = [
   'geral',
   'contas',
+  'celular',
   'agentes',
   'prompts',
   'editor',
@@ -144,6 +145,7 @@ export function PreferencesDialog({
       >
         {tab === 'editor' && <EditorPreferences onApplyChange={onEditorApplyChange} />}
         {tab === 'contas' && <AccountsSettings />}
+        {tab === 'celular' && <RemoteSettings />}
         {tab === 'layout' && (
           <LayoutEditor layout={prefs.layout} onChange={(layout) => set({ layout })} />
         )}
@@ -192,8 +194,6 @@ export function PreferencesDialog({
                 <span>{t('prefs.silenceAfter')}</span>
               </label>
             </fieldset>
-
-            <PhoneSettings />
 
             <fieldset className="field">
               <legend>{t('prefs.terminal')}</legend>

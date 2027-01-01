@@ -1,6 +1,7 @@
 // IPC contract shared by main, preload and renderer.
 // This is the meeting point of the core and interface fronts: change it only together.
 import type { Account, AccountsState } from './accounts';
+import type { PairingCode, RemoteState } from './remote';
 import type { AgentAvailability } from './agents';
 import type { CheckConfig, ChecksInfo } from './checks';
 import type { CheckpointList, CheckpointUsage, RestoreResult } from './checkpoints';
@@ -116,6 +117,18 @@ export interface IpcCommands {
   /** Replaces the preferences by the ones of a file the user picks. Null when given up. */
   'prefs:import': () => Preferences | null;
   'agents:detect': (refresh: boolean) => AgentAvailability[];
+  /** Opens the dictation of the system over the focused field; false where there is none. */
+  'voice:dictate': () => boolean;
+  /** Sends a text to a session, started first when it is stopped. */
+  'voice:send': (sessionId: string, text: string) => void;
+  /** A new session with its first request; resolves to its id. */
+  'voice:start': (folder: string, profile: AgentProfileId, text: string) => string;
+  'remote:get': () => RemoteState;
+  /** A code for one more phone, good for one use; null while the server does not listen. */
+  'remote:pair': () => PairingCode | null;
+  'remote:revoke': (deviceId: string) => void;
+  /** Ends the app and its agents, asking first when one is running. */
+  'app:quit': () => void;
   'accounts:get': () => AccountsState;
   /** Looks for accounts on the computer again. */
   'accounts:detect': () => AccountsState;
@@ -421,6 +434,9 @@ export interface IpcEvents {
   /** The last lines of the sessions that changed, once a second at most, while watched. */
   'sessions:tails': (tails: Record<string, string[]>) => void;
   'prefs:changed': (prefs: Preferences) => void;
+  /** The system-wide key of the requests by voice was pressed. */
+  'voice:open': () => void;
+  'remote:changed': (state: RemoteState) => void;
   'accounts:changed': (state: AccountsState) => void;
   'app:focusSession': (id: string) => void;
   /** The run of the checks of a session changed. */

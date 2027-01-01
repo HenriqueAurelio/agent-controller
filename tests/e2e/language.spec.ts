@@ -44,6 +44,8 @@ test('the language chosen in the preferences is the one of every text', async ()
   const prefs = page.getByRole('dialog', { name: 'Preferences' });
   await expect(prefs.getByRole('tab')).toHaveText([
     'General',
+    'Accounts',
+    'Phone',
     'Agents',
     'Prompts',
     'Editor',
@@ -118,6 +120,8 @@ test('the button of the changes and the palette speak the language too, Spanish 
   const prefs = page.getByRole('dialog', { name: 'Preferencias' });
   await expect(prefs.getByRole('tab')).toHaveText([
     'General',
+    'Cuentas',
+    'Móvil',
     'Agentes',
     'Prompts',
     'Editor',
@@ -132,7 +136,7 @@ test('the button of the changes and the palette speak the language too, Spanish 
 
   await expect(page.locator('.sidebar')).toHaveAttribute('aria-label', 'Sesiones');
   await expect(page.getByRole('button', { name: '+ Nueva sesión' })).toBeVisible();
-  await expect(header.getByRole('button', { name: 'Ver cambios' })).toHaveAttribute(
+  await expect(header.getByRole('button', { name: 'Cambios' })).toHaveAttribute(
     'title',
     /^Ver cambios/,
   );

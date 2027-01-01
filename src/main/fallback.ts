@@ -9,6 +9,7 @@ import { dialog, type BrowserWindow } from 'electron';
 import { getProfile } from '@core/agents/profiles';
 import type { ChangesService } from '@core/git/ChangesService';
 import { FailureScanner } from '@core/sessions/FailureScanner';
+import type { FirstPrompts } from '@core/sessions/FirstPrompts';
 import type { SessionManager } from '@core/sessions/SessionManager';
 import type { AppData } from '@core/store/appStore';
 import { translate, type MessageKey, type MessageParams } from '@shared/i18n';
@@ -17,6 +18,7 @@ import { STATUS_DETAIL } from '@shared/session';
 export interface FallbackOptions {
   data: AppData;
   manager: SessionManager;
+  prompts: FirstPrompts;
   changes: ChangesService;
   /** Where the handoff files go. */
   userData: string;
@@ -28,6 +30,7 @@ export interface FallbackOptions {
 export function startFallback({
   data,
   manager,
+  prompts,
   changes,
   userData,
   testMode,
@@ -111,10 +114,9 @@ export function startFallback({
       keepSelection: false,
     });
     manager.start(next.id);
-    manager.sendText(
+    prompts.send(
       next.id,
       `Continue the work described below. The original session stopped and may be incomplete. Read ${handoffFile}, inspect the repository and git diff, then continue from the next step.\n\n${handoffText}`,
-      { submit: true },
     );
   };
   const rememberPrompt = (id: string, text: string) => {

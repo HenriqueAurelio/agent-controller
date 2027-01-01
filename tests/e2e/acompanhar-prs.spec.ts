@@ -112,7 +112,7 @@ test('the pull requests of the watched repositories, with the pipeline and the f
     mine.jobs[0] = { name: 'test', conclusion: 'FAILURE', log: LOG };
     await expect(row).toHaveAttribute('data-pipeline', 'failure', { timeout: 15_000 });
     await expect(row).toContainText('1 de 2 jobs passaram');
-    await expect(page.getByTestId('pulls-badge')).toHaveText('1');
+    await expect(page.getByTestId('more-badge')).toHaveText('1');
 
     // The fix goes through the prompt, to the session on the branch, with the end of the log.
     await row.getByTestId('pull-fix').click();

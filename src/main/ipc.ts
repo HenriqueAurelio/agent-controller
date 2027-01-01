@@ -51,6 +51,10 @@ import {
   type PermissionChoice,
 } from '@shared/session';
 import { registerAccountsIpc } from './ipc/accounts';
+import { registerRemoteIpc } from './ipc/remote';
+import { registerVoiceIpc } from './ipc/voice';
+import type { FirstPrompts } from '@core/sessions/FirstPrompts';
+import type { Remote } from './remote';
 import { registerGitIpc } from './ipc/git';
 import { registerPullsIpc } from './ipc/pulls';
 import { registerReviewIpc } from './ipc/review';
@@ -75,6 +79,9 @@ import {
 export interface IpcContext {
   manager: SessionManager;
   accounts: AccountService;
+  remote: Remote;
+  prompts: FirstPrompts;
+  quit(): void;
   changes: ChangesService;
   checks: CheckService;
   checkpoints: CheckpointService;
@@ -207,7 +214,12 @@ export function registerIpc(context: IpcContext): void {
     if (!file) return null;
     const { size } = await fs.promises.stat(file);
     if (size > PREFS_FILE_MAX_BYTES) throw new UserError('error.prefs.tooLarge');
-    const imported = parsePreferencesFile(await fs.promises.readFile(file, 'utf8'));
+    const { accounts, remote } = context.data.prefs;
+    const imported = {
+      ...parsePreferencesFile(await fs.promises.readFile(file, 'utf8')),
+      accounts,
+      remote,
+    };
     context.savePrefs(imported);
     return imported;
   });
@@ -420,6 +432,8 @@ export function registerIpc(context: IpcContext): void {
     remember,
   };
   registerAccountsIpc(kit);
+  registerRemoteIpc(kit);
+  registerVoiceIpc(kit);
   registerPullsIpc(kit);
   registerGitIpc(kit);
   registerWorktreesIpc(kit);

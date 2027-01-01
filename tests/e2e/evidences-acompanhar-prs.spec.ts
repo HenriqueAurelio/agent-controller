@@ -152,7 +152,7 @@ test('evidences: pull requests and pipelines', async () => {
     await page.getByTestId('pulls-repos-button').click();
     await page.getByTestId('pulls-tab-mine').click();
     await expect(view.getByTestId('pull-row')).toHaveCount(2);
-    await expect(page.getByTestId('pulls-badge')).toHaveText('1');
+    await expect(page.getByTestId('more-badge')).toHaveText('1');
     // The same screen as before: the terminal of the session, with the list beside it.
     await openTool(page, 'pulls-button');
     await expect(view).toBeHidden();

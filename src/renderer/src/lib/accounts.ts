@@ -51,7 +51,7 @@ export function limitText(
 /** "5 h 32% · semana 12%", for a list where there is no room for bars. */
 export function shortUse(
   t: Translate,
-  account: AccountView,
+  account: Pick<AccountView, 'signedIn' | 'limits'>,
   now: number,
   language: Language,
 ): string {

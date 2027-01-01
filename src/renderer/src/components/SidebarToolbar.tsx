@@ -10,12 +10,13 @@ interface Props {
   view: MainView | null;
   onView(view: MainView): void;
   onNew(): void;
+  onVoice(): void;
   /** Without a group, asks for a new one. */
   onNewGroup(): void;
 }
 
 /** The top of the list of sessions: a new one, and everything else by name in a menu. */
-export function SidebarToolbar({ view, onView, onNew, onNewGroup }: Props) {
+export function SidebarToolbar({ view, onView, onNew, onVoice, onNewGroup }: Props) {
   const t = useT();
   const shortcuts = useAppState((s) => s.prefs.shortcuts);
   // Background commands: how many run, and how many fell by themselves.
@@ -55,6 +56,15 @@ export function SidebarToolbar({ view, onView, onNew, onNewGroup }: Props) {
         title={hint(t('shortcut.newSession'), shortcuts.newSession[0])}
       >
         {t('sidebar.new')}
+      </button>
+      <button
+        className="voice-button"
+        data-testid="voice-button"
+        aria-label={t('shortcut.voice')}
+        title={hint(t('shortcut.voice'), shortcuts.voice[0])}
+        onClick={onVoice}
+      >
+        <span aria-hidden="true">🎤</span>
       </button>
       <Menu
         label={t('menu.more')}

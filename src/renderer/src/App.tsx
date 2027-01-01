@@ -31,7 +31,8 @@ import { FlowDialog } from './components/FlowDialog';
 import { BranchDialog } from './components/BranchDialog';
 import { PreviewPanel } from './components/PreviewPanel';
 import { ReviewerDialog } from './components/ReviewerDialog';
-import { QueueDialog, sendQueueFailure, skipQueueItem } from './components/QueueDialog';
+import { QueueDialog } from './components/QueueDialog';
+import { QueueBanner } from './components/QueueBanner';
 import { TimelineDialog } from './components/TimelineDialog';
 import { Sidebar } from './components/Sidebar';
 import { TerminalArea, type TerminalAreaHandle } from './components/TerminalArea';
@@ -39,6 +40,7 @@ import { useCheckpoints } from './lib/checkpoints';
 import { rich, useT } from './lib/i18n';
 import { shortcutRecording } from './lib/shortcuts';
 import { buildCommands } from './lib/paletteCommands';
+import { VoiceDialog } from './components/VoiceDialog';
 import { SessionHeader } from './components/SessionHeader';
 import { store, useAppState } from './lib/store';
 import { onOpenLocation, requestOpenLocation } from './lib/terminalLinks';
@@ -53,6 +55,7 @@ const answerable = (state: ReturnType<typeof store.get>): boolean =>
 type Overlay =
   | 'new'
   | 'prefs'
+  | 'voice'
   | 'palette'
   | 'quickOpen'
   | 'folder'
@@ -403,6 +406,8 @@ export function App() {
     if (session && !session.running) startWhenMounted(session.id);
   }, [selectedId, startWhenMounted]);
 
+  const openVoice = useCallback(() => setOverlay('voice'), []);
+  useEffect(() => window.api.on('voice:open', openVoice), [openVoice]);
   const openNew = useCallback((request: NewSessionRequest = {}) => {
     setNewSession(request);
     setOverlay('new');
@@ -541,6 +546,7 @@ export function App() {
       const session = list.find((s) => s.id === current);
       const run: Record<ShortcutAction, () => void> = {
         newSession: () => openNew(),
+        voice: openVoice,
         nextSession: () => selectByOffset(1),
         prevSession: () => selectByOffset(-1),
         nextWaiting: selectNextWaiting,
@@ -591,6 +597,7 @@ export function App() {
       focusTerminal,
       togglePanel,
       openNew,
+      openVoice,
       mayDiscardEdits,
       openPrompt,
       editGroup,
@@ -702,6 +709,7 @@ export function App() {
     <div className="app" data-sessions={layout.sessions}>
       <Sidebar
         onNew={openNew}
+        onVoice={openVoice}
         onEditGroup={editGroup}
         onFlow={(group) => {
           setFlowGroupId(group.id);
@@ -784,33 +792,7 @@ export function App() {
             {t('app.worktreeShared', { name: sharing.name })}
           </div>
         )}
-        {selected?.queue &&
-          (selected.queue.blockedBy === 'checksFailed' ||
-            selected.queue.blockedBy === 'noChecks' ||
-            selected.queue.blockedBy === 'sendFailed') && (
-            <div className="banner queue-banner" role="alert" data-testid="queue-banner">
-              <span>{t(`queue.banner.${selected.queue.blockedBy}`)}</span>
-              {selected.queue.blockedBy === 'checksFailed' && (
-                <button
-                  title={t('queue.sendFailureHint')}
-                  onClick={() => void sendQueueFailure(selected.id).catch(() => {})}
-                >
-                  {t('queue.sendFailure')}
-                </button>
-              )}
-              <button onClick={() => void skipQueueItem(selected.id).catch(() => {})}>
-                {t('queue.skip')}
-              </button>
-              <button
-                onClick={() => void window.api.invoke('queue:resume', selected.id).catch(() => {})}
-              >
-                {t('queue.resume')}
-              </button>
-              <button className="link-button" onClick={() => setOverlay('queue')}>
-                {t('queue.banner.open')}
-              </button>
-            </div>
-          )}
+        {selected && <QueueBanner session={selected} onOpen={() => setOverlay('queue')} />}
         {selected?.running && selected.hooks === 'inactive' && (
           <div className="banner" role="status">
             {rich(t('app.codexHooksBanner'), { screen: <strong>Hooks need review</strong> })}
@@ -880,6 +862,7 @@ export function App() {
         />
       )}
       {dropping && <div className="drop-hint">{t('app.dropHint')}</div>}
+      {overlay === 'voice' && <VoiceDialog onClose={closeOverlay} />}
       {overlay === 'prefs' && <PreferencesDialog onClose={closeOverlay} />}
       {overlay === 'reviewer' && selected && (
         <ReviewerDialog

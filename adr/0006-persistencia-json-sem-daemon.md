@@ -3,6 +3,7 @@
 - **Status:** Aceita
 - **Data:** 2026-10-12
 - **Revisão (2026-11-03):** a [ADR 0030](0030-sessao-retoma-a-conversa.md) acrescenta à sessão persistida o id da conversa do agente, que iniciar a sessão retoma.
+- **Revisão (2027-01-01):** com a opção da [ADR 0038](0038-sessoes-com-a-janela-fechada.md), os processos seguem com a janela fechada; continuam morrendo com o app.
 
 ## Contexto
 

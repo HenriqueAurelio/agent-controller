@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
-import { createSession, launch, removeDir, tempDir } from './harness';
+import { createSession, launch, removeDir, tempDir, openTool } from './harness';
 
 const item = (page: Page, name: string) =>
   page.locator('.session-item', { has: page.locator('.session-name', { hasText: name }) });
@@ -33,7 +33,7 @@ test('sessions are gathered in groups that fold, move, and come back after a res
     await createSession(page, 'Front', repo);
 
     // A new group starts from the folder in sight: its name, and the sessions open in it.
-    await page.getByRole('button', { name: /^Novo grupo/ }).click();
+    await openTool(page, 'new-group-button');
     let dialog = page.getByRole('dialog', { name: 'Novo grupo' });
     await expect(dialog.getByLabel('Nome do grupo')).toHaveValue('xxx-repo');
     await expect(dialog.getByRole('checkbox', { name: /Back/ })).toBeChecked();

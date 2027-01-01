@@ -18,6 +18,16 @@ async function claudeTranscript(home: string, conversationId: string): Promise<s
   return null;
 }
 
+/** The file of a conversation in the folder of an account. */
+export const conversationFile = (
+  profile: AgentProfileId,
+  conversationId: string,
+  home: string,
+): Promise<string | null> =>
+  profile === 'codex'
+    ? findCodexRollout(conversationId, home)
+    : claudeTranscript(home, conversationId);
+
 /**
  * Puts a conversation where another account of the same agent finds it, to be resumed there. It is
  * a copy: the first account keeps its own. Going back and forth, the latest one wins. False when
@@ -29,10 +39,7 @@ export async function copyConversation(
   from: string,
   to: string,
 ): Promise<boolean> {
-  const file =
-    profile === 'codex'
-      ? await findCodexRollout(conversationId, from)
-      : await claudeTranscript(from, conversationId);
+  const file = await conversationFile(profile, conversationId, from);
   if (!file) return false;
   // The same place under the other home: both agents find a conversation by where it is.
   const target = path.join(to, path.relative(from, file));

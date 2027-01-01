@@ -59,6 +59,7 @@ import {
   type Runtime,
   type Stream,
 } from './sessionEntry';
+import { oneLine } from './oneLine';
 import { SignalAggregator } from './SignalAggregator';
 import {
   ECHO_MAX_CHARS,
@@ -1076,6 +1077,11 @@ export class SessionManager extends EventEmitter<ManagerEvents> {
     return 'answered';
   }
 
+  /** The conversation file of the agent, once it named it. */
+  transcriptOf(id: string): string | undefined {
+    return this.usage.fileOf(id);
+  }
+
   /** For restored sessions and tests. */
   statusOf(id: string): SessionStatus {
     return this.entries.get(id)?.aggregator.status ?? initialStatus();
@@ -1281,6 +1287,11 @@ export class SessionManager extends EventEmitter<ManagerEvents> {
     this.relieve(id, runtime);
   }
 
+  /** The window is gone: no program may wait for it to draw. */
+  detachAll(): void {
+    for (const id of this.entries.keys()) for (const t of [id, auxTerminalId(id)]) this.detach(t);
+  }
+
   /**
    * Only the terminal on screen is fed. One that leaves it is parked: the program keeps running
    * and the history keeps up, but the renderer reads nothing until the terminal comes back.
@@ -1325,9 +1336,7 @@ export class SessionManager extends EventEmitter<ManagerEvents> {
 
   /**
    * Text the app hands the agent on the user's behalf. It is not sent: it waits at the agent's
-   * prompt for the user to read it and press Enter.
-   *
-   * It goes as one line, with `⏎` where the breaks were. On Windows, ConPTY drops the markers of a
+   * prompt for the user to press Enter. It goes as one line: on Windows, ConPTY drops the markers of a
    * bracketed paste, and with them what tells a line break from Enter: measured with Claude Code
    * 2.1.300, a short text with breaks is sent at once, and a long one ends up where Enter no
    * longer sends it. A text with no break in it cannot be sent by anything but the user's Enter.
@@ -1335,17 +1344,7 @@ export class SessionManager extends EventEmitter<ManagerEvents> {
   paste(id: string, text: string): void {
     const runtime = this.entries.get(id)?.runtime;
     if (!runtime?.running) throw new UserError('error.session.notRunning');
-    // Nor may anything in it end the paste early or act as a key.
-    const line = text
-      .split(/\r\n?|\n/)
-      .map((part) =>
-        [...part]
-          .filter((ch) => ch.charCodeAt(0) >= 0x20 && ch.charCodeAt(0) !== 0x7f)
-          .join('')
-          .trim(),
-      )
-      .filter(Boolean)
-      .join(' ⏎ ');
+    const line = oneLine(text);
     this.options.ptys.write(id, `\x1b[200~${line}\x1b[201~`);
     runtime.adapter.onUserInput(line);
   }

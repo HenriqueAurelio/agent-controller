@@ -4,6 +4,7 @@ import {
   type CheckpointSettings,
 } from './checkpoints';
 import { DEFAULT_PHONE_SETTINGS, sanitizePhoneSettings, type PhoneSettings } from './phone';
+import { DEFAULT_REMOTE_SETTINGS, sanitizeRemoteSettings, type RemoteSettings } from './remote';
 import { sanitizeAssociations } from './codeLanguages';
 import {
   DEFAULT_OVERLAP_SETTINGS,
@@ -78,6 +79,12 @@ export interface Preferences {
   pulls: PullsSettings;
   /** Notices on the phone (ADR 0033). */
   phone: PhoneSettings;
+  /** The sessions on the phone (ADR 0039). */
+  remote: RemoteSettings;
+  /** Closing the window leaves the sessions running (ADR 0038). */
+  keepRunning: boolean;
+  /** The key of the requests by voice works with the app behind other windows (ADR 0040). */
+  voiceEverywhere: boolean;
   /** Commands that run in the background, apart from the sessions (a database proxy, a tunnel). */
   background: BackgroundCommand[];
 }
@@ -112,6 +119,9 @@ export const DEFAULT_PREFERENCES: Preferences = {
   fallback: DEFAULT_FALLBACK,
   pulls: DEFAULT_PULLS_SETTINGS,
   phone: DEFAULT_PHONE_SETTINGS,
+  remote: DEFAULT_REMOTE_SETTINGS,
+  keepRunning: false,
+  voiceEverywhere: false,
   background: [],
 };
 
@@ -195,6 +205,9 @@ export function sanitizePreferences(input: Partial<Preferences> | undefined): Pr
     fallback: sanitizeFallback(p.fallback),
     pulls: sanitizePullsSettings(p.pulls),
     phone: sanitizePhoneSettings(p.phone),
+    remote: sanitizeRemoteSettings(p.remote),
+    keepRunning: p.keepRunning === true,
+    voiceEverywhere: p.voiceEverywhere === true,
     background: sanitizeBackgroundCommands(p.background),
   };
 }

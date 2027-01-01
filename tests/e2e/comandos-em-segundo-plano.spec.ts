@@ -55,7 +55,7 @@ test('background commands run apart from the sessions, and the ones on start wit
     const falls = row(page, 'Proxy sem login');
     await expect(falls).toHaveAttribute('data-status', 'exited', { timeout: 15_000 });
     await expect(falls.getByTestId('background-status')).toHaveText('Parou sozinho (código 3)');
-    await expect(page.getByTestId('background-badge')).toHaveText('1');
+    await expect(page.getByTestId('more-badge')).toHaveText('1');
     await falls.getByTestId('background-output-button').click();
     await expect(falls.getByTestId('background-output')).toContainText('sem login no gcloud');
 
@@ -65,7 +65,7 @@ test('background commands run apart from the sessions, and the ones on start wit
     await falls.getByTestId('background-save').click();
     await falls.getByTestId('background-restart').click();
     await expect(falls).toHaveAttribute('data-status', 'running', { timeout: 15_000 });
-    await expect(page.getByTestId('background-badge')).toHaveCount(0);
+    await expect(page.getByTestId('more-badge')).toHaveCount(0);
     await falls.getByTestId('background-remove').click();
     await expect(page.getByTestId('background-row')).toHaveCount(1);
 
