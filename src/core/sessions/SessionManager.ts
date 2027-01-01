@@ -26,6 +26,7 @@ import {
   type Session,
   type SessionGroup,
   type SessionStatus,
+  type SessionUsage,
   type SessionView,
   type Signal,
   type WorktreeOnClose,
@@ -39,7 +40,6 @@ import {
   interactiveShell,
   menuChoices,
   permissionKeys,
-  type AgentAdapter,
   type LaunchCommand,
 } from '../agents';
 import { removeWorktree } from '../git/WorktreeService';
@@ -52,6 +52,13 @@ import { SilenceDetector } from '../signals/SilenceDetector';
 import { folderKey } from '../store/recentFolders';
 import { StreamParser } from '../signals/StreamParser';
 import type { RunResult } from '../tools/ToolRunner';
+import {
+  RESUME_FAILURE_MS,
+  type Entry,
+  type OpenPermission,
+  type Runtime,
+  type Stream,
+} from './sessionEntry';
 import { SignalAggregator } from './SignalAggregator';
 import {
   ECHO_MAX_CHARS,
@@ -108,6 +115,7 @@ interface ManagerEvents {
   transition: [SessionTransition];
   started: [session: Session];
   removed: [id: string];
+  usage: [id: string, usage: SessionUsage];
   /** A permission request can now be answered from outside the terminal. */
   permission: [session: SessionView];
 }
@@ -128,86 +136,6 @@ export interface SessionManagerOptions {
   /** How the command that prepares a new copy runs. The default is the user's shell. */
   runSetup?: (command: string, cwd: string) => Promise<RunResult>;
   now?: () => number;
-}
-
-/** A process in a PTY as the renderer sees it: its screen, and what is on the way to it. */
-interface Stream {
-  history: ScreenHistory;
-  running: boolean;
-  stopRequested: boolean;
-  /**
-   * `pending`: an attach is waiting for the history to catch up. `parked`: the terminal is
-   * mounted but out of sight, and gets nothing until it is shown again.
-   */
-  attached: 'no' | 'pending' | 'yes' | 'parked';
-  visible: boolean;
-  /** Output arrived while parked: the terminal's screen is behind the history's. */
-  missed: boolean;
-  buffer: string[];
-  bufferedChars: number;
-  flushTimer: ReturnType<typeof setTimeout> | null;
-  /** `performance.now()` of the last batch sent to the renderer. */
-  lastFlushAt: number;
-  /** `performance.now()` of the last key typed into it. */
-  lastInputAt: number;
-  /** Characters sent to the renderer and not yet acknowledged. */
-  unacked: number;
-  paused: boolean;
-}
-
-interface PendingSend {
-  text: string;
-  submit: boolean;
-}
-
-/** A permission request of the agent, from its hook until it is answered or moves on. */
-interface OpenPermission {
-  ask: PermissionAsk;
-  /** What the menu on the screen offers; null until the menu shows up. */
-  shown: PermissionChoice[] | null;
-  checkTimer: ReturnType<typeof setTimeout> | null;
-}
-
-/** The agent's process, plus what reads its signals. */
-interface Runtime extends Stream {
-  parser: StreamParser;
-  adapter: AgentAdapter;
-  silence: SilenceDetector;
-  /** Started to resume a conversation, which may turn out not to exist. */
-  resuming: boolean;
-  startedAt: number;
-  /** The agent showed it is up (a title, a hook): an exit after this is not a failed resume. */
-  alive: boolean;
-}
-
-/** A resume that ends sooner than this, with no sign of the agent, could not resume. */
-const RESUME_FAILURE_MS = 5000;
-
-interface Entry {
-  session: Session;
-  aggregator: SignalAggregator;
-  hooks: HooksMode;
-  unread: boolean;
-  checks?: ChecksSummary;
-  /** What the list shows of the queue of prompts of the session, which `PromptQueue` owns. */
-  queue?: QueueSummary;
-  overlaps?: OverlapSummary;
-  /** The reviewer of the session, and the session this one reviews (ADR 0023). */
-  reviewer?: ReviewerSummary;
-  reviewing?: string;
-  /** The rules of the group that start or end at the session (ADR 0024). */
-  flow?: FlowMark;
-  /** Texts the user sent while the agent worked: they go when the turn ends, in order. */
-  pending: PendingSend[];
-  /** A visual terminal exists for this session, whether or not the agent is running. */
-  mounted: boolean;
-  visible: boolean;
-  runtime: Runtime | null;
-  /** The plain shell beside the agent, while it is open. No signals, no state of its own. */
-  aux: Stream | null;
-  permission: OpenPermission | null;
-  /** Bumped by the agent's output: what changed since a glance at its last lines. */
-  outputSeq: number;
 }
 
 const DEFAULT_SIZE: TerminalSize = { cols: 100, rows: 30 };
@@ -237,7 +165,10 @@ export class SessionManager extends EventEmitter<ManagerEvents> {
 
   constructor(private readonly options: SessionManagerOptions) {
     super();
-    this.usage.on('usage', () => this.changed());
+    this.usage.on('usage', (id, usage) => {
+      this.emit('usage', id, usage);
+      this.changed();
+    });
     this.now = options.now ?? Date.now;
     this.prefs = options.prefs;
     this.groups = (options.groups ?? []).map((group) => ({ ...group }));
@@ -409,6 +340,7 @@ export class SessionManager extends EventEmitter<ManagerEvents> {
       cwd,
       profile: input.profile,
       ...(command && { command }),
+      ...(input.accountId && { accountId: input.accountId }),
       ...(input.model?.trim() && { model: input.model.trim().slice(0, 120) }),
       ...(input.reasoning?.trim() && { reasoning: input.reasoning.trim().slice(0, 120) }),
       ...(input.readOnly === true && { readOnly: true }),
@@ -527,6 +459,14 @@ export class SessionManager extends EventEmitter<ManagerEvents> {
     const trimmed = name.trim();
     if (!entry || !trimmed || trimmed === entry.session.name) return;
     entry.session = { ...entry.session, name: trimmed };
+    this.changed(true);
+  }
+
+  /** Which account the next start uses; the conversation is taken there by `AccountService`. */
+  setAccount(id: string, accountId: string): void {
+    const entry = this.entries.get(id);
+    if (!entry || entry.session.accountId === accountId) return;
+    entry.session = { ...entry.session, accountId };
     this.changed(true);
   }
 

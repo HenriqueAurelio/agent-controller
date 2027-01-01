@@ -3,12 +3,14 @@ import { isHorizontal } from '@shared/layout';
 import { statusLabel, type SessionGroup, type SessionView } from '@shared/session';
 import { hint } from '../lib/format';
 import { GroupActions, RenameInput, SessionItemContent } from './SidebarItems';
+import type { NewSessionRequest } from './NewSessionDialog';
+import { AccountsPanel } from './AccountsPanel';
 import { SidebarToolbar, type MainView } from './SidebarToolbar';
 import { useT } from '../lib/i18n';
 import { store, useAppState } from '../lib/store';
 
 interface Props {
-  onNew(groupId?: string): void;
+  onNew(request?: NewSessionRequest): void;
   onPreferences(): void;
   onClose(session: SessionView): void;
   onDuplicate(session: SessionView): void;
@@ -377,7 +379,7 @@ export function Sidebar({
           <span className="spacer" />
           <GroupActions
             group={group}
-            onNew={() => onNew(group.id)}
+            onNew={() => onNew({ groupId: group.id })}
             onFlow={() => onFlow(group)}
             onEdit={() => onEditGroup(group)}
           />
@@ -403,8 +405,8 @@ export function Sidebar({
       <SidebarToolbar
         view={view}
         onView={onView}
+        onNew={() => onNew()}
         onNewGroup={() => onEditGroup()}
-        onPreferences={onPreferences}
       />
       <ul className="session-list" role="listbox" aria-label={t('sidebar.list')}>
         {canUngroup && (
@@ -468,12 +470,13 @@ export function Sidebar({
           </li>
         </ul>
       )}
+      <AccountsPanel onNew={(accountId) => onNew({ accountId })} />
       <button
-        className="new-session-button"
-        onClick={() => onNew()}
-        title={hint(t('shortcut.newSession'), shortcuts.newSession[0])}
+        className="preferences-button"
+        onClick={onPreferences}
+        title={hint(t('shortcut.preferences'), shortcuts.preferences[0])}
       >
-        {t('sidebar.new')}
+        <span aria-hidden="true">⚙</span> {t('shortcut.preferences')}
       </button>
     </aside>
   );

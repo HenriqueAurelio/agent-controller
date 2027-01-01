@@ -16,6 +16,7 @@ import {
   ROOT,
   runInTerminal,
   tempDir,
+  openTool,
 } from './harness';
 
 const PHASE = process.env.EVIDENCES_PHASE === 'antes' ? 'antes' : 'depois';
@@ -192,7 +193,7 @@ test('evidences: token spend by session, task, model and part', async () => {
       await shot('01-tela-de-gastos');
       return;
     }
-    await page.getByTestId('usage-button').click();
+    await openTool(page, 'usage-button');
     const view = page.getByTestId('usage-view');
     await expect(view.getByTestId('usage-sessions').getByTestId('usage-row')).toHaveCount(4);
     await expect(view.getByTestId('usage-tasks')).toContainText('Corrigir login com SSO');

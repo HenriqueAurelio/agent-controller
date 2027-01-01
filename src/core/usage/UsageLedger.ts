@@ -1,4 +1,5 @@
 import fs from 'node:fs/promises';
+import path from 'node:path';
 import { AGENT_PROFILE_IDS, type AgentProfileId } from '@shared/session';
 import {
   addTotals,
@@ -361,7 +362,25 @@ export class UsageLedger {
       }
       if (lookup.file && !files.includes(lookup.file)) files.push(lookup.file);
     }
-    return files;
+    return this.withoutCopies(files);
+  }
+
+  /**
+   * A conversation that went on in another account (ADR 0037) has a copy in each: the longest one
+   * has everything the others have.
+   */
+  private async withoutCopies(files: string[]): Promise<string[]> {
+    const best = new Map<string, { file: string; size: number }>();
+    for (const file of files) {
+      const name = path.basename(file);
+      const size = await fs.stat(file).then(
+        (s) => s.size,
+        () => this.tallies.get(file)?.size ?? -1,
+      );
+      const other = best.get(name);
+      if (!other || size > other.size) best.set(name, { file, size });
+    }
+    return [...best.values()].map((b) => b.file);
   }
 
   /** Reads what is new in a file. Null when it is gone and was never read. */

@@ -20,7 +20,7 @@ import {
 } from '@shared/tasks';
 import { repositoryRoot, runGit } from '../git/GitService';
 import { toLongPath } from '../pty/longPath';
-import { readyForQueue } from '../prompts/PromptQueue';
+import { FirstPrompts } from '../sessions/FirstPrompts';
 import type { SessionManager, WorktreeCreation } from '../sessions/SessionManager';
 import { JsonStore } from '../store/JsonStore';
 
@@ -56,7 +56,6 @@ export interface TaskBoardOptions {
 }
 
 const ID = /^[\w-]{1,64}$/;
-const SETTLE_MS = 1500;
 const REPOS_LISTED = 50;
 
 /** The same repository however its path is spelled (case and 8.3 names on Windows). */
@@ -107,18 +106,17 @@ function cleanStored(raw: unknown): Stored {
 
 export class TaskBoard extends EventEmitter<TaskBoardEvents> {
   private readonly boards = new Map<string, Board>();
-  /** Prompts waiting for their agent to be ready: session id to the text and when it started. */
-  private readonly waiting = new Map<string, { prompt: string; since: number }>();
-  private readonly timers = new Set<NodeJS.Timeout>();
+  /** The text of a card waits here for its agent to be ready. */
+  private readonly prompts: FirstPrompts;
   private readonly now: () => number;
 
   constructor(private readonly options: TaskBoardOptions) {
     super();
     this.now = options.now ?? Date.now;
+    this.prompts = new FirstPrompts(options);
     this.loadAll();
     this.pruneSessions();
     options.manager.on('transition', ({ session, previous }) => {
-      if (this.waiting.has(session.id)) this.deliverWhenReady(session.id);
       if (session.status.state === 'terminou' && previous.state !== 'terminou') {
         void this.checkMergedOf(session.id);
       }
@@ -215,7 +213,6 @@ export class TaskBoard extends EventEmitter<TaskBoardEvents> {
   }
 
   private onRemoved(sessionId: string): void {
-    this.waiting.delete(sessionId);
     const found = this.ofSession(sessionId);
     if (!found) return;
     this.forgetSession(found.task);
@@ -331,7 +328,7 @@ export class TaskBoard extends EventEmitter<TaskBoardEvents> {
   remove(id: string): TaskBoardState {
     const { board, task } = this.find(id);
     board.data.tasks = board.data.tasks.filter((t) => t !== task);
-    if (task.sessionId) this.waiting.delete(task.sessionId);
+    if (task.sessionId) this.prompts.cancel(task.sessionId);
     this.save(board);
     return this.state(board);
   }
@@ -437,46 +434,15 @@ export class TaskBoard extends EventEmitter<TaskBoardEvents> {
       task.startCommit = startCommit;
     }
     this.save(board);
-    this.waiting.set(view.id, { prompt, since: this.now() });
     manager.start(view.id);
-    this.deliverWhenReady(view.id);
+    this.prompts.send(view.id, prompt, () => this.promptSent(view.id));
   }
 
-  /** Sends the prompt once the agent is at its input, and not before: it would be lost. */
-  private deliverWhenReady(sessionId: string): void {
-    const waiting = this.waiting.get(sessionId);
-    if (!waiting) return;
-    const { manager } = this.options;
-    if (!manager.has(sessionId)) {
-      this.waiting.delete(sessionId);
-      return;
-    }
-    if (
-      !readyForQueue({ status: manager.statusOf(sessionId), running: manager.isRunning(sessionId) })
-    ) {
-      return;
-    }
-    // An agent says it is ready a little before its input is: a text sent then can be lost.
-    const settle = waiting.since + (this.options.settleMs ?? SETTLE_MS) - this.now();
-    if (settle > 0) {
-      const timer = setTimeout(() => {
-        this.timers.delete(timer);
-        this.deliverWhenReady(sessionId);
-      }, settle);
-      this.timers.add(timer);
-      return;
-    }
-    this.waiting.delete(sessionId);
-    try {
-      manager.sendText(sessionId, waiting.prompt, { submit: true });
-    } catch {
-      return;
-    }
+  private promptSent(sessionId: string): void {
     const found = this.ofSession(sessionId);
-    if (found) {
-      found.task.sentAt = this.now();
-      this.save(found.board);
-    }
+    if (!found) return;
+    found.task.sentAt = this.now();
+    this.save(found.board);
   }
 
   // ---- the branch got into the base -----------------------------------------------------------
@@ -518,9 +484,7 @@ export class TaskBoard extends EventEmitter<TaskBoardEvents> {
   }
 
   dispose(): void {
-    this.waiting.clear();
-    for (const timer of this.timers) clearTimeout(timer);
-    this.timers.clear();
+    this.prompts.dispose();
     this.removeAllListeners();
   }
 }

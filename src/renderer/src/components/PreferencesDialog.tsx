@@ -13,6 +13,7 @@ import type { FallbackSettings } from '@shared/fallback';
 import { useAppState } from '../lib/store';
 import { errorMessage, PROFILE_LABEL } from '../lib/format';
 import { useT } from '../lib/i18n';
+import { AccountsSettings } from './AccountsSettings';
 import { CheckpointsSettings } from './CheckpointsSettings';
 import { Dialog } from './Dialog';
 import { EditorPreferences } from './EditorPreferences';
@@ -28,6 +29,7 @@ const set = (patch: Partial<Preferences>) => void window.api.invoke('prefs:set',
 
 const TABS = [
   'geral',
+  'contas',
   'agentes',
   'prompts',
   'editor',
@@ -141,6 +143,7 @@ export function PreferencesDialog({
         aria-labelledby={`prefs-tab-${tab}`}
       >
         {tab === 'editor' && <EditorPreferences onApplyChange={onEditorApplyChange} />}
+        {tab === 'contas' && <AccountsSettings />}
         {tab === 'layout' && (
           <LayoutEditor layout={prefs.layout} onChange={(layout) => set({ layout })} />
         )}

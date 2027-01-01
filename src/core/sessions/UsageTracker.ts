@@ -88,6 +88,7 @@ function same(a: SessionUsage, b: SessionUsage | null): boolean {
     a.contextTokens === b.contextTokens &&
     a.contextWindow === b.contextWindow &&
     a.model === b.model &&
-    a.planUsedPct === b.planUsedPct
+    a.planUsedPct === b.planUsedPct &&
+    a.limitHit?.at === b.limitHit?.at
   );
 }

@@ -1,7 +1,7 @@
 // Helpers of the tests of copies and their pull requests.
 import path from 'node:path';
 import { expect, type Page } from '@playwright/test';
-import { git, makeRepo } from './harness';
+import { git, makeRepo, moreOptions } from './harness';
 
 /**
  * A repository whose `origin` reads as GitHub's (`acme/api`) and pushes to a bare repository on
@@ -28,6 +28,7 @@ export async function isolatedSession(page: Page, name: string, repo: string, br
   await dialog.getByLabel('Pasta').fill(repo);
   await dialog.getByLabel('Nome').fill(name);
   await dialog.getByRole('radio', { name: /Claude Code/ }).check();
+  await moreOptions(dialog);
   await dialog.getByLabel('Cópia isolada (git worktree)').check();
   await dialog.getByLabel('Branch nova').fill(branch);
   await dialog.getByRole('button', { name: 'Criar e iniciar' }).click();

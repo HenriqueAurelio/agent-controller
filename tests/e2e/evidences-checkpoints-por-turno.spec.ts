@@ -7,7 +7,17 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
-import { createSession, git, launch, removeDir, ROOT, setTitle, tempDir } from './harness';
+import {
+  createSession,
+  git,
+  launch,
+  removeDir,
+  ROOT,
+  setTitle,
+  tempDir,
+  openSessionTool,
+  expectTimeline,
+} from './harness';
 
 const PHASE = process.env.EVIDENCES_PHASE === 'antes' ? 'antes' : 'depois';
 const AFTER = PHASE === 'depois';
@@ -54,9 +64,7 @@ test('evidences: checkpoints per turn', async () => {
     await setTitle(page, '✳ pronto');
     await expect(row(page, id)).toHaveAttribute('data-state', 'terminou', { timeout: 15_000 });
     if (AFTER) {
-      await expect(page.locator('.timeline-button .count')).toHaveText(String(n + 1), {
-        timeout: 15_000,
-      });
+      await expectTimeline(page, String(n + 1));
     } else await page.waitForTimeout(1500);
   };
 
@@ -92,7 +100,7 @@ test('evidences: checkpoints per turn', async () => {
     // 02: the timeline. Before: the same session, with no such button.
     await panel.getByLabel('Comparar com').selectOption({ index: 0 });
     await page.keyboard.press('Escape');
-    if (AFTER) await page.locator('.timeline-button').click();
+    if (AFTER) await openSessionTool(page, '.timeline-button');
     await shot('02-linha-do-tempo');
 
     // 03: going back to turn 2. Before: the closest there was, the panel against the start.

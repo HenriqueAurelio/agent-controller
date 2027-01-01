@@ -3,7 +3,14 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { expect, test } from '@playwright/test';
-import { createSession, launch, removeDir, tempDir, type RunningApp } from './harness';
+import {
+  createSession,
+  launch,
+  removeDir,
+  tempDir,
+  type RunningApp,
+  openSessionTool,
+} from './harness';
 import { ctrlClick, makeFolder, pointAt, printLine } from './links-helpers';
 
 let running: RunningApp;
@@ -129,10 +136,7 @@ test('the output of the checks has the same links', async () => {
     id,
   );
   await page.evaluate((sessionId) => window.api.invoke('checks:run', sessionId), id);
-  await page
-    .locator('.session-header')
-    .getByRole('button', { name: /^Verificações/ })
-    .click();
+  await openSessionTool(page, '.checks-button');
   const dialog = page.getByRole('dialog', { name: 'Verificações' });
   const output = dialog.locator('.checks-output');
   await expect(output).toContainText('src/exemplo.ts:5:1 falhou', { timeout: 60_000 });

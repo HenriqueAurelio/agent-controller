@@ -9,6 +9,7 @@ import {
   screenText,
   setTitle,
   tempDir,
+  openTool,
 } from './harness';
 
 const MENU = path.join(ROOT, 'tests', 'fixtures', 'permission-menu.cjs');
@@ -100,7 +101,7 @@ test('the overview shows every session, filters them, puts the waiting first and
     await expect(row(page, beta)).toHaveAttribute('aria-selected', 'true');
 
     // The button of the list opens it on the session in sight; Esc goes back to it.
-    await page.getByTestId('overview-button').click();
+    await openTool(page, 'overview-button');
     await expect(overview).toBeVisible();
     await expect(card(page, beta)).toBeFocused();
     await page.keyboard.press('Escape');

@@ -9,6 +9,7 @@ import {
   screenText,
   setTitle,
   tempDir,
+  openSessionTool,
 } from './harness';
 
 const row = (page: Page, id: string) => page.locator(`.session-item[data-session-id="${id}"]`);
@@ -52,7 +53,7 @@ test('a reviewer reads the diff of a turn, writes observations and two go back t
     // The photo of the folder as the session found it runs in the background.
     await page.waitForTimeout(3000);
 
-    await page.getByTestId('reviewer-button').click();
+    await openSessionTool(page, '.reviewer-button');
     const dialog = page.getByRole('dialog', { name: 'Revisor de “Principal”' });
     await dialog.getByRole('radio', { name: 'Uma sessão que já existe' }).check();
     await dialog
@@ -119,7 +120,7 @@ test('a new reviewer is a read-only session beside the main one, and "only when 
   try {
     const main = await createSession(page, 'Principal', repo);
     await page.waitForTimeout(3000);
-    await page.getByTestId('reviewer-button').click();
+    await openSessionTool(page, '.reviewer-button');
     const dialog = page.getByRole('dialog', { name: 'Revisor de “Principal”' });
     await dialog.getByRole('radio', { name: 'Só quando eu clicar em “Revisar agora”' }).check();
     await dialog.getByTestId('reviewer-enable').click();
@@ -143,7 +144,7 @@ test('a new reviewer is a read-only session beside the main one, and "only when 
     await expect(row(page, main).getByTestId('review-badge')).toHaveCount(0);
 
     // Taking the reviewer away leaves its session.
-    await page.getByTestId('reviewer-button').click();
+    await openSessionTool(page, '.reviewer-button');
     await page
       .getByRole('dialog', { name: 'Revisor de “Principal”' })
       .getByRole('button', { name: 'Tirar o revisor' })

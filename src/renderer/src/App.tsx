@@ -18,7 +18,7 @@ import { ChecksDialog } from './components/ChecksDialog';
 import { CloseSessionDialog } from './components/CloseSessionDialog';
 import { CommandPalette, type Command } from './components/CommandPalette';
 import { GroupDialog } from './components/GroupDialog';
-import { NewSessionDialog } from './components/NewSessionDialog';
+import { NewSessionDialog, type NewSessionRequest } from './components/NewSessionDialog';
 import { Overview } from './components/Overview';
 import { TaskBoard } from './components/TaskBoard';
 import { UsageView } from './components/UsageView';
@@ -90,9 +90,8 @@ export function App() {
   const t = useT();
   const [overlay, setOverlay] = useState<Overlay>(null);
   /** The folder a new session was asked for, when it came from one dropped on the window. */
-  const [newFolder, setNewFolder] = useState<string | undefined>(undefined);
+  const [newSession, setNewSession] = useState<NewSessionRequest>({});
   /** The group a new session was asked for from. */
-  const [newGroup, setNewGroup] = useState<string | undefined>(undefined);
   /** The group being edited in the group dialog; none, a new one. */
   const [editedGroup, setEditedGroup] = useState<SessionGroup | undefined>(undefined);
   /** Session explicitly chosen while creating a group from its context menu. */
@@ -404,9 +403,8 @@ export function App() {
     if (session && !session.running) startWhenMounted(session.id);
   }, [selectedId, startWhenMounted]);
 
-  const openNew = useCallback((folder?: string, groupId?: string) => {
-    setNewFolder(folder);
-    setNewGroup(groupId);
+  const openNew = useCallback((request: NewSessionRequest = {}) => {
+    setNewSession(request);
     setOverlay('new');
   }, []);
   const editGroup = useCallback((group?: SessionGroup, initialSessionId?: string) => {
@@ -458,7 +456,7 @@ export function App() {
       if (!dropped) return;
       void window.api
         .invoke('folders:resolve', dropped)
-        .then((folder) => folder && openNew(folder));
+        .then((folder) => folder && openNew({ cwd: folder }));
     };
     window.addEventListener('dragenter', onEnter);
     window.addEventListener('dragleave', onLeave);
@@ -703,7 +701,7 @@ export function App() {
   return (
     <div className="app" data-sessions={layout.sessions}>
       <Sidebar
-        onNew={(groupId) => openNew(undefined, groupId)}
+        onNew={openNew}
         onEditGroup={editGroup}
         onFlow={(group) => {
           setFlowGroupId(group.id);
@@ -819,7 +817,7 @@ export function App() {
           </div>
         )}
         <div className="content" data-panel={changesOpen && selected ? layout.panel : undefined}>
-          <TerminalArea ref={terminals} session={selected} sessionIds={sessionIds} />
+          <TerminalArea ref={terminals} session={selected} ids={sessionIds} onNew={openNew} />
           {changesOpen && selected && (
             <ChangesPanel
               // Another folder is another panel: nothing of the previous one applies.
@@ -862,9 +860,8 @@ export function App() {
       {overlay === 'new' && (
         <NewSessionDialog
           // A folder dropped while the dialog is open starts it over, in that folder.
-          key={newFolder ?? ''}
-          initialCwd={newFolder}
-          initialGroupId={newGroup}
+          key={newSession.cwd ?? ''}
+          request={newSession}
           onClose={closeOverlay}
           onCreated={(session) => {
             closeOverlay();

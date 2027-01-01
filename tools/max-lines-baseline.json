@@ -6,12 +6,10 @@
     "src/core/git/ChangesService.ts": 683,
     "src/core/git/CheckpointService.ts": 641,
     "src/core/git/OverlapService.ts": 503,
-    "src/core/sessions/SessionManager.ts": 1515,
-    "src/core/tasks/TaskBoard.ts": 526,
-    "src/main/app.ts": 791,
-    "src/renderer/src/App.tsx": 973,
+    "src/core/sessions/SessionManager.ts": 1455,
+    "src/main/app.ts": 789,
+    "src/renderer/src/App.tsx": 970,
     "src/renderer/src/components/ChangesPanel.tsx": 669,
-    "src/renderer/src/diffFrame.ts": 545,
-    "src/shared/ipc.ts": 628
+    "src/renderer/src/diffFrame.ts": 545
   }
 }

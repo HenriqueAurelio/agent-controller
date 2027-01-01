@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { fakeGitHubEnv, startFakeGitHub, type FakePull } from './fake-github';
 import { fakeGitLabEnv, startFakeGitLab } from './fake-gitlab';
-import { createSession, git, launch, makeRepo, removeDir, tempDir } from './harness';
+import { createSession, git, launch, makeRepo, removeDir, tempDir, openTool } from './harness';
 
 const LOG =
   '2026-10-31T09:00:00.0000000Z FAIL relatorio.test.ts\n' +
@@ -38,7 +38,7 @@ test('the pull requests of the watched repositories, with the pipeline and the f
     await createSession(page, 'Relatório', repo);
 
     // Nothing is asked of GitHub while no repository is watched.
-    await page.getByTestId('pulls-button').click();
+    await openTool(page, 'pulls-button');
     const view = page.getByTestId('pulls-view');
     await expect(view).toBeVisible();
     await expect(page.getByTestId('pulls-settings')).toBeVisible();
@@ -239,7 +239,7 @@ test('GitLab merge requests next to GitHub pull requests, each service on its ow
   const { page } = running;
   try {
     await createSession(page, 'Estoque', repo);
-    await page.getByTestId('pulls-button').click();
+    await openTool(page, 'pulls-button');
     const view = page.getByTestId('pulls-view');
     // The address of a merge request, pasted, names its project. A GitHub name pasted in the same
     // list goes to GitHub's box.

@@ -2,15 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { app, dialog, type BrowserWindow } from 'electron';
-import {
-  buildLaunchCommand,
-  findOnPath,
-  getProfile,
-  interactiveShell,
-  shellCommandLine,
-  wrapInShell,
-} from '@core/agents';
-import type { LaunchCommand, LaunchConversation } from '@core/agents';
+import { getProfile, interactiveShell, shellCommandLine } from '@core/agents';
 import { CheckService } from '@core/checks/CheckService';
 import { ChangesService } from '@core/git/ChangesService';
 import { CheckpointService } from '@core/git/CheckpointService';
@@ -34,6 +26,7 @@ import { defaultWorktreesFolder } from '@core/git/WorktreeService';
 import { PromptQueue } from '@core/prompts/PromptQueue';
 import { PtyManager } from '@core/pty/PtyManager';
 import { NotificationPolicy, type NotificationRequest } from '@core/sessions/NotificationPolicy';
+import { FirstPrompts } from '@core/sessions/FirstPrompts';
 import { SessionManager } from '@core/sessions/SessionManager';
 import { turnEdge } from '@core/sessions/turns';
 import { installAgentctl } from '@core/signals/agentctlInstall';
@@ -58,13 +51,15 @@ import { startFallback } from './fallback';
 import { startPullWatch } from './pullWatch';
 import { applicationIcon, createMainWindow, saveWindowState } from './window';
 import { registerAppImage } from './linuxDesktop';
-import { TEST_SHELL, testAuxShell, testShell } from './testShell';
+import { TEST_SHELL, testAuxShell } from './testShell';
 import { agentDetector, UserEnvironment } from './userEnv';
 import { installCli, writeDiscovery } from '@core/control/cliInstall';
 import { ControlServer } from '@core/control/ControlServer';
 import { ControlService } from '@core/control/ControlService';
 import { rememberFolder } from '@core/store/recentFolders';
 import { startUsage } from './usage';
+import { startAccounts } from './accounts';
+import { createLauncher } from './launch';
 
 function resourcesPath(...parts: string[]): string {
   return app.isPackaged
@@ -123,25 +118,13 @@ export async function startApp(): Promise<void> {
     isKnownSession: (id) => manager.has(id),
   });
 
-  const resolveLaunch = (session: Session, conversation?: LaunchConversation): LaunchCommand => {
-    // The command of the session, or the one the preferences give its agent.
-    const command = session.command || data.prefs.agentCommands[session.profile];
-    if (TEST_SHELL) return testShell(session, hookServer.socketPath, command);
-    const profile = getProfile(session.profile);
-    const context = { agentctl, dataDirectory: userData, socketPath: hookServer.socketPath };
-    // The shell of the user is who finds a command of theirs: the agent need not be on the PATH.
-    if (command) {
-      return wrapInShell(buildLaunchCommand(profile, session, context, conversation), command);
-    }
-    const executablePath = findOnPath(profile.executable);
-    if (!executablePath) {
-      throw new UserError('agent.missing', {
-        name: profile.displayName,
-        command: profile.installCommand,
-      });
-    }
-    return buildLaunchCommand(profile, session, { ...context, executablePath }, conversation);
-  };
+  const resolveLaunch = createLauncher({
+    data,
+    agentctl,
+    userData,
+    socketPath: hookServer.socketPath,
+    accounts: () => accounts,
+  });
 
   const persist = (
     sessions: Session[],
@@ -269,6 +252,18 @@ export async function startApp(): Promise<void> {
       if (error) console.error('Falha ao avisar no celular:', error);
     });
   };
+  const prompts = new FirstPrompts({ manager });
+  const accounts = startAccounts({
+    data,
+    manager,
+    prompts,
+    hooks: hookServer,
+    userData,
+    testMode: TEST_SHELL,
+    send,
+    reveal: openSession,
+    pushPhone,
+  });
   const notify = (request: NotificationRequest) => {
     pushPhone(request.title, request.body);
     notifyHere(request);
@@ -569,6 +564,7 @@ export async function startApp(): Promise<void> {
 
   registerIpc({
     manager,
+    accounts,
     changes,
     checks,
     checkpoints,
@@ -606,6 +602,7 @@ export async function startApp(): Promise<void> {
       background.configure(prefs.background);
       manager.flushPersist();
       send('prefs:changed', prefs);
+      accounts.refresh();
       writeCliDiscovery();
     },
   });
@@ -624,6 +621,7 @@ export async function startApp(): Promise<void> {
   });
   const control = new ControlService({
     sessions: manager,
+    prompts,
     create: async ({ name, cwd, profile }) => {
       const folder = path.resolve(cwd);
       const isFolder = await fs.promises.stat(folder).then(

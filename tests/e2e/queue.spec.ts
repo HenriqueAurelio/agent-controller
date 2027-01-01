@@ -9,6 +9,7 @@ import {
   screenText,
   setTitle,
   tempDir,
+  openSessionTool,
 } from './harness';
 
 const MENU = path.join(ROOT, 'tests', 'fixtures', 'permission-menu.cjs');
@@ -85,7 +86,7 @@ test('three prompts reach the agent one after the other, and the queue stops whi
     await page.keyboard.type(`node "${MENU}" Bash npm install`);
     await page.keyboard.press('Enter');
     await expect(row(page, id).getByTestId('permission-ask')).toBeVisible({ timeout: 20_000 });
-    await page.locator('.queue-button').click();
+    await openSessionTool(page, '.queue-button');
     const queue = page.getByRole('dialog', { name: 'Fila de “Fila”' });
     await expect(queue.getByTestId('queue-status')).toContainText('O agente pediu algo');
     await expect(queue.getByTestId('queue-text')).toHaveText([echo('fila-tres')]);
@@ -166,7 +167,7 @@ test('the queue is edited, reordered and kept, comes back paused, and the main c
     await enqueue(page, 'segundo');
     await enqueue(page, 'terceiro');
 
-    await page.locator('.queue-button').click();
+    await openSessionTool(page, '.queue-button');
     const queue = page.getByRole('dialog', { name: 'Fila de “Guardada”' });
     const texts = queue.getByTestId('queue-text');
     await expect(texts).toHaveText(['primeiro', 'segundo', 'terceiro']);
@@ -226,7 +227,7 @@ test('the queue is edited, reordered and kept, comes back paused, and the main c
     running = await launch(userData);
     page = running.page;
     await expect(row(page, id).getByTestId('queue-badge')).toHaveText('⏸ 20');
-    await page.locator('.queue-button').click();
+    await openSessionTool(page, '.queue-button');
     const again = page.getByRole('dialog', { name: 'Fila de “Guardada”' });
     await expect(again.getByTestId('queue-status')).toContainText('a fila voltou com o app');
     await expect(again.getByTestId('queue-text').nth(1)).toHaveText('terceiro editado');

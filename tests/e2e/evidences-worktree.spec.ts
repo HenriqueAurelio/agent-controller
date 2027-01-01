@@ -8,7 +8,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { expect, test } from '@playwright/test';
-import { git, launch, makeRepo, removeDir, ROOT, tempDir } from './harness';
+import { git, launch, makeRepo, removeDir, ROOT, tempDir, moreOptions } from './harness';
 
 const PHASE = process.env.EVIDENCES_PHASE === 'antes' ? 'antes' : 'depois';
 const AFTER = PHASE === 'depois';
@@ -55,6 +55,7 @@ test('evidences: sessions in a copy of the repository', async () => {
     await dialog.getByLabel('Nome').fill('Corrigir login');
     await dialog.getByRole('radio', { name: /Claude Code/ }).check();
     if (AFTER) {
+      await moreOptions(dialog);
       await dialog.getByLabel('Cópia isolada (git worktree)').check();
       await expect(dialog.getByLabel('Branch nova')).toHaveValue('ac/corrigir-login');
     } else {

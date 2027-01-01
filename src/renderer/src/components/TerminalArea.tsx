@@ -27,7 +27,10 @@ export interface TerminalAreaHandle {
 
 interface Props {
   session: SessionView | null;
-  sessionIds: string[];
+  /** Every session there is: the terminals of the others go. */
+  ids: string[];
+  /** Asks for the first session. */
+  onNew(): void;
   ref: Ref<TerminalAreaHandle>;
 }
 
@@ -39,7 +42,7 @@ const SPLIT_LIMITS = { min: 20, max: 85 };
 const SPLIT_STEP = 5;
 
 /** Hosts the xterm.js instances, which live outside the React render cycle. */
-export function TerminalArea({ session, sessionIds, ref }: Props) {
+export function TerminalArea({ session, ids: sessionIds, onNew, ref }: Props) {
   const t = useT();
   const areaRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -263,6 +266,9 @@ export function TerminalArea({ session, sessionIds, ref }: Props) {
         <div className="empty-state">
           <h2>{t('terminal.empty.title')}</h2>
           <p>{t('terminal.empty.body')}</p>
+          <button className="primary" onClick={() => onNew()}>
+            {t('terminal.empty.start')}
+          </button>
         </div>
       )}
     </div>

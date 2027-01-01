@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { expect, type Page } from '@playwright/test';
-import { git, makeRepo } from './harness';
+import { git, makeRepo, openSessionTool } from './harness';
 
 /**
  * A project with a lint that passes and a test that fails until `soma.cjs` is fixed, and a stand-in
@@ -62,10 +62,7 @@ export async function turn(page: Page, sessionId: string) {
 }
 
 export async function configureSuggested(page: Page) {
-  await page
-    .locator('.session-header')
-    .getByRole('button', { name: /^Verificações/ })
-    .click();
+  await openSessionTool(page, '.checks-button');
   const dialog = page.getByRole('dialog', { name: 'Verificações' });
   await dialog.getByRole('button', { name: '+ npm run lint' }).click();
   await dialog.getByRole('button', { name: '+ npm test' }).click();

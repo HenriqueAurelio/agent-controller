@@ -20,6 +20,7 @@ import {
   screenText,
   setTitle,
   tempDir,
+  moreOptions,
 } from './harness';
 import { configureSuggested, makeProject, turn } from './project';
 
@@ -229,7 +230,10 @@ test('evidences: command of the agent', async () => {
     const dialog = page.getByRole('dialog', { name: 'Nova sessão' });
     await dialog.getByLabel('Pasta').fill(loja);
     await dialog.getByLabel('Nome').fill('Trabalho');
-    if (AFTER) await dialog.getByLabel('Comando').fill('echo claude-work');
+    if (AFTER) {
+      await moreOptions(dialog);
+      await dialog.getByLabel('Comando').fill('echo claude-work');
+    }
     await shot('01-nova-sessao');
 
     // 2. The session: what it ran, and the command beside the name of the agent.

@@ -8,7 +8,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
-import { git, launch, removeDir, ROOT, tempDir } from './harness';
+import { git, launch, removeDir, ROOT, tempDir, moreOptions } from './harness';
 
 const PHASE = process.env.EVIDENCES_PHASE === 'antes' ? 'antes' : 'depois';
 const AFTER = PHASE === 'depois';
@@ -25,6 +25,7 @@ async function createIsolated(page: Page, name: string, repo: string, branch: st
   await dialog.getByLabel('Pasta').fill(repo);
   await dialog.getByLabel('Nome').fill(name);
   await dialog.getByRole('radio', { name: /Claude Code/ }).check();
+  await moreOptions(dialog);
   await dialog.getByLabel('Cópia isolada (git worktree)').check();
   await dialog.getByLabel('Branch nova').fill(branch);
   await expect(dialog.getByLabel('A partir de')).toHaveValue('main');

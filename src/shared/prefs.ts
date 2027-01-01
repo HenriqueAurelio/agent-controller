@@ -11,6 +11,12 @@ import {
   type OverlapSettings,
 } from './overlaps';
 import { sanitizeCodeThemeId } from './codeThemes';
+import {
+  sanitizeAccounts,
+  sanitizeSwitchMode,
+  type Account,
+  type AccountSwitchMode,
+} from './accounts';
 import { NO_AGENT_COMMANDS, sanitizeAgentCommands, type AgentCommands } from './agents';
 import { DEFAULT_LANGUAGE, sanitizeLanguage, type Language } from './i18n';
 import { DEFAULT_LAYOUT, sanitizeLayout, type Layout } from './layout';
@@ -47,6 +53,10 @@ export interface Preferences {
   favoriteFolders: string[];
   /** Per agent, the command sessions run in place of the agent's own. Empty: the agent's. */
   agentCommands: AgentCommands;
+  /** The accounts of each provider (ADR 0037), in the order they are shown. */
+  accounts: Account[];
+  /** What happens when the account of a session runs out. */
+  accountSwitch: AccountSwitchMode;
   layout: Layout;
   shortcuts: ShortcutMap;
   /** Saved prompts. They are text only, and go with the exported preferences. */
@@ -88,6 +98,8 @@ export const DEFAULT_PREFERENCES: Preferences = {
   defaultFolder: '',
   favoriteFolders: [],
   agentCommands: NO_AGENT_COMMANDS,
+  accounts: [],
+  accountSwitch: 'ask',
   layout: DEFAULT_LAYOUT,
   shortcuts: DEFAULT_SHORTCUTS,
   prompts: factoryPrompts(DEFAULT_LANGUAGE),
@@ -164,6 +176,8 @@ export function sanitizePreferences(input: Partial<Preferences> | undefined): Pr
         : '',
     favoriteFolders: sanitizeFavoriteFolders(p.favoriteFolders),
     agentCommands: sanitizeAgentCommands(p.agentCommands),
+    accounts: sanitizeAccounts(p.accounts),
+    accountSwitch: sanitizeSwitchMode(p.accountSwitch),
     layout: sanitizeLayout(p.layout),
     shortcuts,
     // Missing from what was saved (before prompts existed): the factory ones, in its language.

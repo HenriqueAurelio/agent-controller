@@ -148,7 +148,9 @@ test('a session can start a new group from its context menu', async () => {
     const { page } = running;
     await createSession(page, 'Implementação', folder);
 
+    await page.getByTestId('more-menu').click();
     await expect(page.getByTestId('new-group-button')).toBeVisible();
+    await page.keyboard.press('Escape');
     await item(page, 'Implementação').click({ button: 'right' });
     const menu = page.getByRole('menu', { name: 'Ações para Implementação' });
     await menu.getByRole('menuitem', { name: 'Novo grupo com Implementação' }).click();

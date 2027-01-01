@@ -55,11 +55,11 @@ test('the language chosen in the preferences is the one of every text', async ()
   await expect(prefs.getByLabel('Interface language')).toHaveValue('en');
   await expect(prefs.getByText('Notify when an agent is waiting for you')).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-  await expect(page.locator('.sidebar-title')).toHaveText('Sessions');
+  await expect(page.locator('.sidebar')).toHaveAttribute('aria-label', 'Sessions');
   await expect(page.locator('.session-item .session-state')).toHaveText(/Waiting for you|Starting/);
   await expect(page.getByRole('button', { name: '+ New session' })).toBeVisible();
   await expect(
-    page.locator('.session-header').getByRole('button', { name: 'Files' }),
+    page.locator('.session-header').getByRole('button', { name: 'Changes' }),
   ).toBeVisible();
 
   // The other sections of the preferences.
@@ -93,7 +93,7 @@ test('the language chosen in the preferences is the one of every text', async ()
   expect((await prefsOf(page)).language).toBe('en');
   await running!.close();
   ({ page } = await open());
-  await expect(page.locator('.sidebar-title')).toHaveText('Sessions');
+  await expect(page.locator('.sidebar')).toHaveAttribute('aria-label', 'Sessions');
   await expect(page.getByRole('button', { name: '+ New session' })).toBeVisible();
 });
 
@@ -101,7 +101,7 @@ test('the button of the changes and the palette speak the language too, Spanish 
   const { page } = await open();
   await createSession(page, 'Loja', folder);
   const header = page.locator('.session-header');
-  await expect(header.getByRole('button', { name: 'Ver mudanças' })).toHaveAttribute(
+  await expect(header.getByRole('button', { name: 'Mudanças' })).toHaveAttribute(
     'title',
     /^Ver mudanças/,
   );
@@ -130,7 +130,7 @@ test('the button of the changes and the palette speak the language too, Spanish 
   await expect(page.locator('html')).toHaveAttribute('lang', 'es');
   await prefs.getByRole('button', { name: 'Cerrar' }).click();
 
-  await expect(page.locator('.sidebar-title')).toHaveText('Sesiones');
+  await expect(page.locator('.sidebar')).toHaveAttribute('aria-label', 'Sesiones');
   await expect(page.getByRole('button', { name: '+ Nueva sesión' })).toBeVisible();
   await expect(header.getByRole('button', { name: 'Ver cambios' })).toHaveAttribute(
     'title',
@@ -169,7 +169,7 @@ test('the language goes out with the exported settings and comes back with them'
   await expect(prefs.getByRole('status')).toHaveText('Settings imported.');
   await prefs.getByRole('tab', { name: 'General' }).click();
   await expect(prefs.getByLabel('Interface language')).toHaveValue('en');
-  await expect(page.locator('.sidebar-title')).toHaveText('Sessions');
+  await expect(page.locator('.sidebar')).toHaveAttribute('aria-label', 'Sessions');
   expect((await prefsOf(page)).language).toBe('en');
 
   // A file from before the language existed, or with one the app does not have: the default.

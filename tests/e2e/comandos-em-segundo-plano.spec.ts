@@ -1,7 +1,7 @@
 // Background commands: a list of commands of the user's shell that run apart from the sessions,
 // each turned on and off by a box, with its output, and the ones left on starting with the app.
 import { expect, test, type Page } from '@playwright/test';
-import { launch, removeDir, tempDir } from './harness';
+import { launch, removeDir, tempDir, openTool } from './harness';
 
 // Node stands for the user's alias (a database proxy): the same line runs in PowerShell and bash.
 const PROXY = `node -e "console.log('proxy pronto na porta 5432'); setInterval(() => {}, 1000)"`;
@@ -25,7 +25,7 @@ test('background commands run apart from the sessions, and the ones on start wit
   let running = await launch(userData);
   try {
     let page = running.page;
-    await page.getByTestId('background-button').click();
+    await openTool(page, 'background-button');
     const view = page.getByTestId('background-view');
     await expect(view).toBeVisible();
     await expect(page.getByTestId('background-empty')).toBeVisible();
@@ -35,7 +35,9 @@ test('background commands run apart from the sessions, and the ones on start wit
     const banco = row(page, 'Banco de produção');
     await expect(banco).toHaveAttribute('data-status', 'running', { timeout: 15_000 });
     await expect(banco.getByTestId('background-status')).toContainText('Rodando há');
-    await expect(page.getByTestId('background-button')).toHaveAttribute('data-running', '1');
+    await page.getByTestId('more-menu').click();
+    await expect(page.getByTestId('background-button')).toContainText('1');
+    await page.keyboard.press('Escape');
     await banco.getByTestId('background-output-button').click();
     await expect(banco.getByTestId('background-output')).toContainText(
       'proxy pronto na porta 5432',
@@ -72,13 +74,15 @@ test('background commands run apart from the sessions, and the ones on start wit
     await expect(banco).toHaveAttribute('data-status', 'running', { timeout: 15_000 });
     await view.press('Escape');
     await expect(view).toBeHidden();
-    await expect(page.getByTestId('background-button')).toHaveAttribute('data-running', '1');
+    await page.getByTestId('more-menu').click();
+    await expect(page.getByTestId('background-button')).toContainText('1');
+    await page.keyboard.press('Escape');
 
     // Closing the app stops it; opening again starts the ones left on.
     await running.close();
     running = await launch(userData);
     page = running.page;
-    await page.getByTestId('background-button').click();
+    await openTool(page, 'background-button');
     await expect(row(page, 'Banco de produção')).toHaveAttribute('data-status', 'running', {
       timeout: 15_000,
     });

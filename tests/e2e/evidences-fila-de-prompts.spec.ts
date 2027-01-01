@@ -16,6 +16,7 @@ import {
   screenText,
   setTitle,
   tempDir,
+  openSessionTool,
 } from './harness';
 
 const PHASE = process.env.EVIDENCES_PHASE === 'antes' ? 'antes' : 'depois';
@@ -97,7 +98,7 @@ test('evidences: the queue of prompts', async () => {
     await enqueue(echo('changelog'));
     if (AFTER) {
       await expect(row(page, apiId).getByTestId('queue-badge')).toHaveText('⏵ 3');
-      await page.locator('.queue-button').click();
+      await openSessionTool(page, '.queue-button');
       await expect(page.getByTestId('queue-item')).toHaveCount(3);
     }
     await shot('02-tres-na-fila');
@@ -152,7 +153,7 @@ test('evidences: the queue of prompts', async () => {
     await expect(row(page, apiId)).not.toHaveAttribute('data-state', 'parada');
     if (AFTER) {
       await expect(row(page, apiId).getByTestId('queue-badge')).toHaveText('⏸ 2');
-      await page.locator('.queue-button').click();
+      await openSessionTool(page, '.queue-button');
       await expect(page.getByTestId('queue-status')).toContainText('voltou com o app');
     }
     await shot('05-app-reaberto');

@@ -1,3 +1,4 @@
+import type { AccountService } from '@core/accounts/AccountService';
 import fs from 'node:fs';
 import path from 'node:path';
 import { app, clipboard, dialog, ipcMain, shell, type BrowserWindow } from 'electron';
@@ -49,6 +50,7 @@ import {
   PERMISSION_CHOICES,
   type PermissionChoice,
 } from '@shared/session';
+import { registerAccountsIpc } from './ipc/accounts';
 import { registerGitIpc } from './ipc/git';
 import { registerPullsIpc } from './ipc/pulls';
 import { registerReviewIpc } from './ipc/review';
@@ -72,6 +74,7 @@ import {
 
 export interface IpcContext {
   manager: SessionManager;
+  accounts: AccountService;
   changes: ChangesService;
   checks: CheckService;
   checkpoints: CheckpointService;
@@ -247,6 +250,7 @@ export function registerIpc(context: IpcContext): void {
       cwd: str(input.cwd, 'folder'),
       profile,
       command: input.command === undefined ? undefined : command(input.command),
+      ...(input.accountId && { accountId: str(input.accountId, 'account', 64) }),
       groupId: input.groupId == null ? undefined : str(input.groupId, 'group', 64),
       ...(wanted !== undefined && {
         worktree: {
@@ -415,6 +419,7 @@ export function registerIpc(context: IpcContext): void {
     isFolder,
     remember,
   };
+  registerAccountsIpc(kit);
   registerPullsIpc(kit);
   registerGitIpc(kit);
   registerWorktreesIpc(kit);

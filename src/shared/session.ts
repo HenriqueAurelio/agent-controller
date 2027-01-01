@@ -1,3 +1,4 @@
+import type { AccountLimits, LimitHit } from './accounts';
 import type { ChecksSummary } from './checks';
 import type { FlowMark, GroupFlow } from './flows';
 import type { Translate } from './i18n';
@@ -60,6 +61,8 @@ export interface Session {
    * theirs works. Absent: the command of the preferences, or the agent's own.
    */
   command?: string;
+  /** The account its agent runs with (ADR 0037). Absent: the agent's own default. */
+  accountId?: string;
   /** Explicit model and reasoning override, normally set by a fallback rule. */
   model?: string;
   reasoning?: string;
@@ -186,6 +189,10 @@ export interface SessionUsage {
   model: string | null;
   /** Share of the plan's usage limit already spent, when the agent records it (Codex). */
   planUsedPct: number | null;
+  /** The limits of the plan, when the agent records them in the conversation (Codex). */
+  limits?: AccountLimits;
+  /** The plan refused the last request: the agent stopped until the limit starts over. */
+  limitHit?: LimitHit;
 }
 
 export interface NewSessionInput {
@@ -193,6 +200,7 @@ export interface NewSessionInput {
   cwd: string;
   profile: AgentProfileId;
   command?: string;
+  accountId?: string;
   model?: string;
   reasoning?: string;
   /** Work in a new copy of the repository of `cwd`, on a new branch. */

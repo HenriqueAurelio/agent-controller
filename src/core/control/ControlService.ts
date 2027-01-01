@@ -2,6 +2,7 @@
 // from another process: checked here, never trusted.
 import { UserError, type MessageKey } from '@shared/i18n';
 import { AGENT_PROFILE_IDS, type AgentProfileId, type SessionView } from '@shared/session';
+import type { FirstPrompts } from '../sessions/FirstPrompts';
 import type { SessionManager } from '../sessions/SessionManager';
 import type { ControlRequest } from './protocol';
 
@@ -31,6 +32,8 @@ export type ControlSessions = Pick<
 
 export interface ControlServiceOptions {
   sessions: ControlSessions;
+  /** Holds the text of a session that was just started until its agent can take it. */
+  prompts: Pick<FirstPrompts, 'send' | 'isWaiting'>;
   /** Creates a session in a folder that exists; throws a UserError when it does not. */
   create(input: { name: string; cwd: string; profile: AgentProfileId }): Promise<SessionView>;
   now?: () => number;
@@ -137,22 +140,30 @@ export class ControlService {
         : str(args.name, 'name', 200).trim();
     const created = await this.options.create({ name, cwd, profile: agent as AgentProfileId });
     this.options.sessions.start(created.id);
-    // The agent is starting: the text waits for it to be ready, like any text sent mid-turn.
-    if (prompt) this.send(created.id, prompt);
+    if (prompt) this.sendFirst(created.id, prompt);
     return controlView(this.view(created.id));
   }
 
   private send(id: string, text: string): { outcome: string; session: ControlSession } {
-    if (!this.view(id).running) this.options.sessions.start(id);
+    if (!this.view(id).running) {
+      this.options.sessions.start(id);
+      this.sendFirst(id, text);
+      return { outcome: 'queued', session: controlView(this.view(id)) };
+    }
     const outcome = this.options.sessions.sendText(id, text, { submit: true, now: false });
     this.sentAt.set(id, this.now());
     return { outcome, session: controlView(this.view(id)) };
   }
 
+  /** The agent is starting: a text sent before it is ready would be lost. */
+  private sendFirst(id: string, text: string): void {
+    this.options.prompts.send(id, text, () => this.sentAt.set(id, this.now()));
+  }
+
   /** Whether the agent is done with what it was given: idle, finished, or no longer running. */
   settled(session: SessionView): boolean {
     if (!session.running) return true;
-    if ((session.pendingSends ?? 0) > 0) return false;
+    if ((session.pendingSends ?? 0) > 0 || this.options.prompts.isWaiting(session.id)) return false;
     const sent = this.sentAt.get(session.id);
     if (sent !== undefined && this.now() - sent < START_GRACE_MS) return false;
     const { state, confirmed } = session.status;
