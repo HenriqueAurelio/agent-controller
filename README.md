@@ -52,7 +52,7 @@ A `v0.1.0` existe como release em rascunho, com os três instaladores, e ainda f
 | O quê | Para quê | Como conferir |
 |---|---|---|
 | [Claude Code](https://docs.claude.com/claude-code) e/ou [Codex CLI](https://developers.openai.com/codex/cli) | São os agentes que o app abre. Se faltarem, o app instala e faz o login em [Conectar conta](#contas) | `claude --version`, `codex --version` |
-| [git](https://git-scm.com) 2.15 ou mais novo | Só para o painel "Ver mudanças" | `git --version` |
+| [git](https://git-scm.com) 2.15 ou mais novo | Só para o painel "Ver mudanças". Se faltar, o painel oferece **Instalar o git** | `git --version` |
 
 ### O ambiente das sessões
 

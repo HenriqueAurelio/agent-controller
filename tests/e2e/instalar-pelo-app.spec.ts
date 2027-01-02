@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
-import { launch, removeDir, ROOT, tempDir } from './harness';
+import { createSession, launch, makeRepo, removeDir, ROOT, tempDir } from './harness';
 
 const PHASE = process.env.EVIDENCES_PHASE === 'antes' ? 'antes' : 'depois';
 
@@ -72,5 +72,28 @@ test('what cannot be installed says so and offers the site', async () => {
   } finally {
     await close();
     removeDir(userData);
+  }
+});
+
+test('without git, the changes offer to install it', async () => {
+  // On Linux git shares its folder with everything else, and cannot be taken from the PATH.
+  test.skip(process.platform !== 'win32', 'only Windows keeps git in a folder of its own');
+  const userData = tempDir('ac-e2e-instalar-');
+  const repo = makeRepo();
+  const root = process.env.SystemRoot ?? 'C:\\Windows';
+  const name = Object.keys(process.env).find((key) => key.toUpperCase() === 'PATH') ?? 'PATH';
+  const { page, close } = await launch(userData, { [name]: path.join(root, 'System32') });
+  try {
+    await createSession(page, 'Loja', repo);
+    await page.locator('.session-header button[title^="Ver mudanças"]').click();
+    await expect(page.getByText('O git não está instalado')).toBeVisible();
+    await shot(page, '04-git');
+    if (PHASE === 'antes') return;
+    await page.getByTestId('setup-git').getByRole('button', { name: 'Instalar o git' }).click();
+    await expect(page.getByRole('alert')).toContainText('Não foi possível instalar o git');
+  } finally {
+    await close();
+    removeDir(userData);
+    removeDir(repo);
   }
 });
