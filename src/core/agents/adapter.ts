@@ -63,6 +63,8 @@ export abstract class BaseAdapter implements AgentAdapter {
   private typedSinceEnter = 0;
   private startupCycles = 0;
   private resolvedAt = Number.NEGATIVE_INFINITY;
+  private endedAt = Number.NEGATIVE_INFINITY;
+  private lateTimer: ReturnType<typeof setTimeout> | null = null;
   private idleTimer: ReturnType<typeof setTimeout> | null = null;
   private transcriptFile: string | null = null;
 
@@ -115,6 +117,21 @@ export abstract class BaseAdapter implements AgentAdapter {
   }
 
   /**
+   * The agent said its turn is over. A spinner shown just after it, with nothing sent in between,
+   * is the turn that ended (Claude Code 2.1.358 draws one up to half a second later): it only
+   * counts as work if it is still there when the title had time to settle.
+   */
+  protected turnEnded(): void {
+    this.resolved();
+    this.endedAt = this.resolvedAt;
+  }
+
+  private cancelLateTimer(): void {
+    if (this.lateTimer) clearTimeout(this.lateTimer);
+    this.lateTimer = null;
+  }
+
+  /**
    * A `PermissionRequest` hook: the agent is waiting for you, and, unless `answerable` is false,
    * the request can be answered from outside the terminal with the keys of the profile.
    */
@@ -135,6 +152,7 @@ export abstract class BaseAdapter implements AgentAdapter {
   }
 
   onUserInput(data: string): void {
+    if (data.includes('\r')) this.endedAt = Number.NEGATIVE_INFINITY;
     if (this.armed) return;
     // Arrow keys and other escape sequences answer menus; they are not text.
     const text = data.replace(ESCAPE_SEQUENCE, '');
@@ -167,8 +185,14 @@ export abstract class BaseAdapter implements AgentAdapter {
       return;
     }
 
+    this.cancelLateTimer();
     if (activity === 'working') {
       this.cancelIdleTimer();
+      const late = this.endedAt + this.profile.idleSettleMs - this.host.now();
+      if (late > 0) {
+        this.lateTimer = setTimeout(() => this.onTitle(title), late);
+        return;
+      }
       this.readyEmitted = true;
       this.emit('working', 'titulo');
       this.onWorking(previous);
@@ -208,5 +232,6 @@ export abstract class BaseAdapter implements AgentAdapter {
 
   dispose(): void {
     this.cancelIdleTimer();
+    this.cancelLateTimer();
   }
 }

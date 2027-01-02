@@ -80,6 +80,8 @@ export interface Entry {
   flow?: FlowMark;
   /** Texts the user sent while the agent worked: they go when the turn ends, in order. */
   pending: PendingSend[];
+  /** A text is on its way to the input box of the agent. */
+  sending: boolean;
   /** A visual terminal exists for this session, whether or not the agent is running. */
   mounted: boolean;
   visible: boolean;

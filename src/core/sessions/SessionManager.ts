@@ -13,7 +13,6 @@ import {
   AUX_SCROLLBACK,
   auxTerminalId,
   initialStatus,
-  isBusyForText,
   parseTerminalId,
   GROUP_NAME_LIMIT,
   GROUPS_LIMIT,
@@ -59,35 +58,12 @@ import {
   type Runtime,
   type Stream,
 } from './sessionEntry';
-import { oneLine } from './oneLine';
+import { SessionTexts } from './SessionTexts';
 import { SignalAggregator } from './SignalAggregator';
-import {
-  ECHO_MAX_CHARS,
-  ECHO_WINDOW_MS,
-  flushDelay,
-  FLUSH_NOW_CHARS,
-  FOREGROUND_FLUSH_MS,
-  HIGH_WATER,
-  LOW_WATER,
-  MENU_CHECK_MS,
-  SUBMIT_DELAY_MS,
-  type FlushTiming,
-} from './streamFlow';
+import { flushDelay, FLUSH_NOW_CHARS, HIGH_WATER, LOW_WATER, MENU_CHECK_MS } from './streamFlow';
 import { prepareWorktreeCopy, type WorktreeCreation } from './worktreeCopy';
 
-// Kept here too: what was always imported from the SessionManager still is.
-export {
-  ECHO_MAX_CHARS,
-  ECHO_WINDOW_MS,
-  flushDelay,
-  FOREGROUND_FLUSH_MS,
-  HIGH_WATER,
-  LOW_WATER,
-  MENU_CHECK_MS,
-  SUBMIT_DELAY_MS,
-};
-export type { FlushTiming, WorktreeCreation };
-export { SETUP_TIMEOUT_MS } from './worktreeCopy';
+export type { WorktreeCreation };
 
 export interface TerminalSnapshotData {
   data: string;
@@ -137,6 +113,8 @@ export interface SessionManagerOptions {
   /** How the command that prepares a new copy runs. The default is the user's shell. */
   runSetup?: (command: string, cwd: string) => Promise<RunResult>;
   now?: () => number;
+  /** Send a text only when the input box of the agent is seen, and see it leave. */
+  looksBeforeSending?: boolean;
 }
 
 const DEFAULT_SIZE: TerminalSize = { cols: 100, rows: 30 };
@@ -152,6 +130,7 @@ function answersQueries(stream: Stream): boolean {
 export class SessionManager extends EventEmitter<ManagerEvents> {
   private readonly entries = new Map<string, Entry>();
   /** Tokens and context of each conversation, from the file the agent writes. */
+  private readonly texts: SessionTexts;
   private readonly usage = new UsageTracker();
   private outputCounter = 0;
   /** Shells beside an agent that were closed and are still ending, by session. */
@@ -184,6 +163,14 @@ export class SessionManager extends EventEmitter<ManagerEvents> {
       options.selectedId && this.entries.has(options.selectedId)
         ? options.selectedId
         : (this.order[0] ?? null);
+    this.texts = new SessionTexts({
+      entry: (id) => this.entries.get(id),
+      write: (id, text) => options.ptys.write(id, text),
+      screenText: (id) => this.screenText(id),
+      changed: () => this.changed(),
+      sent: (id, text) => this.emit('sentText', id, text),
+      looks: options.looksBeforeSending === true,
+    });
     options.ptys.on('data', this.onPtyData);
     options.ptys.on('exit', this.onPtyExit);
   }
@@ -195,6 +182,7 @@ export class SessionManager extends EventEmitter<ManagerEvents> {
       hooks: 'unknown',
       unread: false,
       pending: [],
+      sending: false,
       mounted: false,
       visible: false,
       runtime: null,
@@ -220,7 +208,9 @@ export class SessionManager extends EventEmitter<ManagerEvents> {
       ...(entry.reviewer && { reviewer: entry.reviewer }),
       ...(entry.reviewing && { reviewing: entry.reviewing }),
       ...(entry.flow && { flow: entry.flow }),
-      ...(entry.pending.length > 0 && { pendingSends: entry.pending.length }),
+      ...((entry.pending.length > 0 || entry.sending) && {
+        pendingSends: entry.pending.length + (entry.sending ? 1 : 0),
+      }),
       ...(entry.aux && { auxOpen: true }),
       ...(entry.permission?.shown && {
         permission: { ...entry.permission.ask, choices: entry.permission.shown },
@@ -988,7 +978,7 @@ export class SessionManager extends EventEmitter<ManagerEvents> {
     this.usage.setWorking(signal.sessionId, next.state === 'trabalhando');
     // The agent moved on: whatever it asked was answered, in the terminal or otherwise.
     if (next.state !== 'aguardando') this.clearPermission(entry);
-    this.releasePending(entry);
+    this.texts.release(entry);
     this.changed();
     this.emit('transition', { session: this.view(entry), previous });
     return true;
@@ -1342,11 +1332,7 @@ export class SessionManager extends EventEmitter<ManagerEvents> {
    * longer sends it. A text with no break in it cannot be sent by anything but the user's Enter.
    */
   paste(id: string, text: string): void {
-    const runtime = this.entries.get(id)?.runtime;
-    if (!runtime?.running) throw new UserError('error.session.notRunning');
-    const line = oneLine(text);
-    this.options.ptys.write(id, `\x1b[200~${line}\x1b[201~`);
-    runtime.adapter.onUserInput(line);
+    this.texts.paste(id, text);
   }
 
   /**
@@ -1354,51 +1340,12 @@ export class SessionManager extends EventEmitter<ManagerEvents> {
    * finishes its turn. With `submit`, an Enter follows it, a moment later.
    */
   sendText(id: string, text: string, options: SendTextOptions): SendOutcome {
-    const entry = this.entries.get(id);
-    if (!entry) throw new UserError('error.session.notFound');
-    if (!entry.runtime?.running) throw new UserError('error.session.notRunning');
-    this.emit('sentText', id, text);
-    if (!options.now && (entry.pending.length > 0 || isBusyForText(entry.aggregator.status))) {
-      entry.pending.push({ text, submit: options.submit });
-      this.changed();
-      return 'queued';
-    }
-    this.deliverText(id, text, options.submit);
-    return 'sent';
+    return this.texts.send(id, text, options);
   }
 
   /** Drops the texts waiting for the end of the turn. */
   cancelPending(id: string): void {
-    const entry = this.entries.get(id);
-    if (!entry?.pending.length) return;
-    entry.pending = [];
-    this.changed();
-  }
-
-  private deliverText(id: string, text: string, submit: boolean): void {
-    this.paste(id, text);
-    if (!submit) return;
-    setTimeout(() => {
-      const runtime = this.entries.get(id)?.runtime;
-      if (!runtime?.running) return;
-      runtime.adapter.onUserInput('\r');
-      this.options.ptys.write(id, '\r');
-    }, SUBMIT_DELAY_MS);
-  }
-
-  /**
-   * The agent is free again: what was waiting goes, up to the first text that is submitted. The
-   * ones after it would land in the middle of the turn that one starts.
-   */
-  private releasePending(entry: Entry): void {
-    if (!entry.pending.length || !entry.runtime?.running) return;
-    if (isBusyForText(entry.aggregator.status)) return;
-    const id = entry.session.id;
-    while (entry.pending.length) {
-      const next = entry.pending.shift()!;
-      this.deliverText(id, next.text, next.submit);
-      if (next.submit) break;
-    }
+    this.texts.cancel(id);
   }
 
   resize(id: string, size: TerminalSize): void {

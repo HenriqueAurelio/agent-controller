@@ -6,14 +6,13 @@ import { CheckpointService } from '@core/git/CheckpointService';
 import { isAlive } from '@core/pty/killTree';
 import { turnEdge } from '@core/sessions/turns';
 import { PtyManager } from '@core/pty/PtyManager';
+import { SessionManager, type SessionTransition } from '@core/sessions/SessionManager';
 import {
   ECHO_MAX_CHARS,
   ECHO_WINDOW_MS,
-  FOREGROUND_FLUSH_MS,
   flushDelay,
-  SessionManager,
-  type SessionTransition,
-} from '@core/sessions/SessionManager';
+  FOREGROUND_FLUSH_MS,
+} from '@core/sessions/streamFlow';
 import { createSocketPath, HookServer } from '@core/signals/HookServer';
 import { UserError } from '@shared/i18n';
 import { DEFAULT_PREFERENCES } from '@shared/prefs';

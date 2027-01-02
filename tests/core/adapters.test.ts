@@ -86,6 +86,36 @@ describe('ClaudeAdapter', () => {
     expect(c.state()).toMatchObject({ origin: 'hook', confirmed: true });
   });
 
+  it('a spinner drawn after the Stop hook does not bring the turn back, a new prompt does', () => {
+    const c = claude();
+    c.idle();
+    c.work();
+    c.hook({ hook_event_name: 'Stop' });
+    // As recorded with 2.1.358: one more frame 400 ms later, then the idle mark.
+    vi.advanceTimersByTime(400);
+    c.adapter.onTitle('◐ tarefa');
+    vi.advanceTimersByTime(300);
+    c.idle();
+    vi.advanceTimersByTime(10000);
+    expect(c.states).toEqual(['aguardando', 'trabalhando', 'terminou']);
+
+    c.hook({ hook_event_name: 'Stop' });
+    c.adapter.onUserInput('mais\r');
+    vi.advanceTimersByTime(400);
+    c.adapter.onTitle('◐ tarefa');
+    expect(c.state().state).toBe('trabalhando');
+  });
+
+  it('a turn that starts by itself after the Stop hook shows once the title settles', () => {
+    const c = claude();
+    c.idle();
+    c.work();
+    c.hook({ hook_event_name: 'Stop' });
+    vi.advanceTimersByTime(400);
+    c.work(3000);
+    expect(c.state().state).toBe('trabalhando');
+  });
+
   it('permission request becomes "aguardando" at once, whichever arrives first', () => {
     for (const hookFirst of [true, false]) {
       const c = claude();

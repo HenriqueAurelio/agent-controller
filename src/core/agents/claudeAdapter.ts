@@ -48,7 +48,7 @@ export class ClaudeAdapter extends BaseAdapter {
       }
       case 'Stop':
         this.arm();
-        this.resolved();
+        this.turnEnded();
         this.emit('done', 'hook');
         break;
       default:
