@@ -47,6 +47,8 @@ test('comments on lines of the diff go to the agent together, as one prompt', as
 
     // A click on the comment opens it to edit.
     // The zone sits under the layer of the lines; Monaco finds it by where the click lands.
+    // Forced, the click does not wait for it to show, which Monaco does on its next drawing.
+    await expect(frame.locator('.comment-zone')).toBeVisible();
     await frame.locator('.comment-zone').click({ force: true });
     await expect(dialog).toContainText('Comentário em src/texto.ts, linha 7');
     await writeComment(page, 'Volte a ser o número 7.');
