@@ -57,7 +57,7 @@ test('an account that runs out hands the session, and its conversation, to anoth
     const rows = page.getByTestId('account-row');
     if (PHASE === 'depois') {
       await expect(rows).toHaveCount(2);
-      await expect(rows.nth(1)).toContainText('Claude work');
+      await expect(rows.nth(1)).toHaveAccessibleName(/^Claude work/);
 
       // The choice of a new session is the account itself.
       await rows.first().click();
@@ -99,8 +99,15 @@ s.on('close', () => console.log('enviado ' + used));
 `,
     );
     await runInTerminal(page, id, `node "${status}" 86 "${transcript}"`, 'enviado 86');
-    await expect(rows.first().getByRole('meter').first()).toHaveAttribute('aria-valuenow', '86');
-    await expect(rows.first()).toContainText('semana 31%');
+    const ring = (kind: string) => rows.first().locator(`[data-limit="${kind}"]`);
+    await expect(ring('session')).toHaveAttribute('data-pct', '86');
+    await expect(ring('weekly')).toHaveAttribute('data-pct', '31');
+    // The numbers, and when each limit starts over, are on hover.
+    await rows.first().hover();
+    const card = page.getByRole('tooltip');
+    await expect(card).toContainText('Limite de 5 horas: 86% usado');
+    await expect(card).toContainText('Limite da semana: 31% usado');
+    await expect(card.getByText(/^volta /)).toHaveCount(2);
     await shot(page, '02-uso-das-contas');
 
     // The plan refuses a request: the app offers the other account.
@@ -108,7 +115,7 @@ s.on('close', () => console.log('enviado ' + used));
     await runInTerminal(page, id, `node "${SEND_HOOK}" Stop "${transcript}"`, 'hook Stop enviado');
     const banner = page.getByTestId('account-banner');
     await expect(banner).toContainText('A conta Claude esgotou.');
-    await expect(rows.first().getByRole('meter').first()).toHaveAttribute('aria-valuenow', '100');
+    await expect(ring('session')).toHaveAttribute('data-pct', '100');
     await shot(page, '03-conta-esgotada');
     await banner.getByRole('button', { name: 'Continuar na conta Claude work' }).click();
 

@@ -132,7 +132,8 @@ Uma conta é uma pasta com o login do agente. O app acha as que já existem no c
 - **Quando a conta esgota,** uma faixa no topo da sessão diz quando ela volta e oferece **Continuar na conta…**, a que tem mais folga; o agente recebe um "Continue de onde parou". Em **Preferências → Contas** dá para deixar o app trocar sozinho, só para as contas que você marcar.
 - **Conectar uma conta:** clique em **Conectar conta**, embaixo da lista, e escolha Claude ou Codex. O navegador abre, você autoriza, e a conta aparece. Se a página mostrar um código, cole-o no app. Num **computador novo** é só isso: se o agente não estiver instalado, o app mostra o comando do instalador oficial e oferece **Instalar e conectar**.
 - **Uma segunda conta do mesmo provedor** pede um nome. Na página, saia da primeira conta ou abra o link numa janela anônima.
-- **Mudar o nome, ocultar ou dar um comando próprio a uma conta:** **Preferências → Contas**.
+- **Ver o uso:** embaixo da lista de sessões, cada conta é o ícone do provedor com dois anéis: o de fora é o limite de 5 horas, e o de dentro, o da semana. Passe o mouse para ver os números e quando cada limite volta; clique para abrir uma sessão naquela conta.
+- **Mudar o nome, remover da lista ou dar um comando próprio a uma conta:** **Preferências → Contas**. Remover só tira a conta das listas: a pasta, o login e as conversas ficam, e ela pode voltar.
 
 O app nunca lê o seu login. A troca é entre contas do mesmo agente, e vale conferir se os termos do provedor permitem usar mais de uma. O porquê está nas ADRs [0037](adr/0037-contas-por-provedor.md) e [0041](adr/0041-conectar-conta-pelo-app.md).
 
@@ -605,6 +606,8 @@ As sessões e as verificações de cada pasta não vão no arquivo. Caminhos de 
 
 ### Atalhos
 
+Os menus **⋯** mostram o atalho de cada item entre parênteses.
+
 | Atalho | Ação |
 |---|---|
 | `Ctrl+Shift+N` | Nova sessão |
@@ -625,8 +628,13 @@ As sessões e as verificações de cada pasta não vão no arquivo. Caminhos de 
 | `Ctrl+Shift+U` | Abrir ou fechar os pull requests |
 | `Ctrl+Shift+K` | Abrir ou fechar os comandos em segundo plano |
 | `Ctrl+Shift+Y` | Abrir ou fechar os gastos de tokens |
+| `Ctrl+Shift+J` | Linha do tempo da sessão |
+| `Ctrl+Shift+Q` | Fila de prompts da sessão |
+| `Ctrl+Shift+D` | Revisor da sessão |
+| `Ctrl+Shift+X` | Verificações da sessão |
+| `Ctrl+Shift+A` | Novo grupo de sessões |
 | `Ctrl+,` | Preferências |
-| sem atalho de fábrica | Próxima sessão aguardando você; fechar a sessão atual; novo grupo de sessões |
+| sem atalho de fábrica | Próxima sessão aguardando você; fechar a sessão atual |
 | `Ctrl+clique` | Num caminho (`arquivo:linha`) ou endereço, no terminal e na saída das verificações: abre o arquivo na linha, ou o navegador (fixo) |
 | `Ctrl+Shift+C` / `Ctrl+Shift+V` | Copiar / colar no terminal. No Windows, `Ctrl+C` com texto selecionado e `Ctrl+V` também |
 

@@ -43,6 +43,7 @@ import { buildCommands } from './lib/paletteCommands';
 import { VoiceDialog } from './components/VoiceDialog';
 import { SessionHeader } from './components/SessionHeader';
 import { store, useAppState } from './lib/store';
+import type { Overlay } from './lib/overlay';
 import { onOpenLocation, requestOpenLocation } from './lib/terminalLinks';
 import { recentFiles } from './lib/recentFiles';
 import { QuickOpen } from './components/QuickOpen';
@@ -51,23 +52,6 @@ import { QuickOpen } from './components/QuickOpen';
 const answerable = (state: ReturnType<typeof store.get>): boolean =>
   state.prefs.permissionButtons &&
   Boolean(state.sessions.find((s) => s.id === state.selectedId)?.permission);
-
-type Overlay =
-  | 'new'
-  | 'prefs'
-  | 'voice'
-  | 'palette'
-  | 'quickOpen'
-  | 'folder'
-  | 'checks'
-  | 'prompt'
-  | 'group'
-  | 'queue'
-  | 'timeline'
-  | 'reviewer'
-  | 'flow'
-  | 'branch'
-  | null;
 
 interface PromptRequest {
   promptId?: string;
@@ -587,6 +571,10 @@ export function App() {
         denyPermission: () => session && void store.answerPermission(session.id, 'deny'),
         newGroup: () => editGroup(),
         preferences: () => setOverlay('prefs'),
+        timeline: () => session && setOverlay('timeline'),
+        queue: () => session && setOverlay('queue'),
+        reviewer: () => session && setOverlay('reviewer'),
+        checks: () => session && setOverlay('checks'),
       };
       run[action]();
     },

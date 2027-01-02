@@ -3,8 +3,10 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 export interface MenuItem {
   id: string;
   label: string;
-  /** What is shown at the end: a shortcut, a count. */
+  /** What is shown at the end, such as a count. */
   note?: ReactNode;
+  /** The keys that do the same: shown in every menu, which is where they are learned. */
+  shortcut?: string;
   icon?: ReactNode;
   /** Explains the item, on hover. */
   title?: string;
@@ -28,6 +30,15 @@ interface Props {
   disabled?: boolean;
   /** Said at the top of the list. */
   heading?: string;
+}
+
+/** Out of the name of the item: who listens gets it from `aria-keyshortcuts`. */
+export function MenuShortcut({ keys }: { keys: string | undefined }) {
+  return keys ? (
+    <span className="menu-shortcut" aria-hidden="true">
+      ({keys})
+    </span>
+  ) : null;
 }
 
 /** A button that opens a list of actions, each one with its name written. */
@@ -123,6 +134,7 @@ export function Menu({
                 role="menuitem"
                 className={`${item.className ?? ''} ${item.active ? 'active' : ''}`}
                 title={item.title}
+                aria-keyshortcuts={item.shortcut?.replace('Ctrl', 'Control')}
                 disabled={item.disabled}
                 data-testid={item.testId}
                 onClick={() => {
@@ -137,6 +149,7 @@ export function Menu({
                 )}
                 <span className="menu-label">{item.label}</span>
                 {item.note !== undefined && <span className="menu-note">{item.note}</span>}
+                <MenuShortcut keys={item.shortcut} />
               </button>
             </li>
           ))}

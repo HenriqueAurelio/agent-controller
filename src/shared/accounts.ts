@@ -119,6 +119,16 @@ export function sanitizeAccounts(value: unknown): Account[] {
   return accounts;
 }
 
+/** Two letters that tell one account of a provider from another: "Ana Lima" is AL. */
+export function accountInitials(name: string): string {
+  const words = name.split(/[\s._@-]+/).filter(Boolean);
+  // "Claude work" is told apart by "work".
+  const own = words.length > 1 ? words.filter((w) => !/^(claude|codex)$/i.test(w)) : words;
+  const letters =
+    own.length > 1 ? own.slice(0, 2).map((w) => [...w][0]) : [...(own[0] ?? '')].slice(0, 2);
+  return letters.join('').toUpperCase();
+}
+
 export const sanitizeSwitchMode = (value: unknown): AccountSwitchMode =>
   value === 'off' || value === 'auto' ? value : 'ask';
 

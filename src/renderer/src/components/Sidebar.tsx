@@ -5,6 +5,7 @@ import { hint } from '../lib/format';
 import { GroupActions, RenameInput, SessionItemContent } from './SidebarItems';
 import type { NewSessionRequest } from './NewSessionDialog';
 import { AccountsPanel } from './AccountsPanel';
+import { MenuShortcut } from './Menu';
 import { SidebarToolbar, type MainView } from './SidebarToolbar';
 import { useT } from '../lib/i18n';
 import { store, useAppState } from '../lib/store';
@@ -458,6 +459,7 @@ export function Sidebar({
               }}
             >
               {t('sidebar.renameSession')}
+              <MenuShortcut keys="F2" />
             </button>
           </li>
           <li role="none">

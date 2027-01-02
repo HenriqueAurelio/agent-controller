@@ -162,6 +162,10 @@ export const en: Record<keyof typeof ptBR, string> = {
   'shortcut.sendPrompt': 'Send a prompt to the picked sessions, or to the current one',
   'shortcut.newGroup': 'New group of sessions',
   'shortcut.preferences': 'Preferences',
+  'shortcut.timeline': 'Timeline of the session',
+  'shortcut.queue': 'Prompt queue of the session',
+  'shortcut.reviewer': 'Reviewer of the session',
+  'shortcut.checks': 'Checks of the session',
   'shortcut.overview': 'Overview: every session in a grid',
 
   'shortcuts.title': 'Shortcuts',
@@ -265,7 +269,7 @@ export const en: Record<keyof typeof ptBR, string> = {
   'agent.outdated':
     'Version {version} is older than the minimum supported ({min}). The notices may not work; update {name}.',
   'agent.newer':
-    'Version {version} is newer than the latest tested ({tested}). It should work; if the notices fail, let us know.',
+    '{name} {version} is newer than the latest tested ({tested}). It should work; if the notices fail, let us know.',
 
   'changeFolder.title': 'Change folder',
   'changeFolder.placeholder': 'New folder of the session',
@@ -544,8 +548,10 @@ export const en: Record<keyof typeof ptBR, string> = {
     "Each account is a folder with the agent's login. The app finds the ones that exist and never reads the login.",
   'accounts.none': 'No accounts found on this computer.',
   'accounts.nameOf': 'Name of the account {name}',
-  'accounts.show': 'Show',
-  'accounts.hide': 'Hide',
+  'accounts.show': 'Put back in the list',
+  'accounts.hide': 'Remove from the list',
+  'accounts.removed': 'Accounts removed from the list',
+  'accounts.clickNew': 'Click to open a session in this account',
   'accounts.reserve': 'May take over sessions of another account without asking',
   'accounts.command': 'Command',
   'accounts.commandNone': "the agent's own",
@@ -581,7 +587,8 @@ export const en: Record<keyof typeof ptBR, string> = {
   'remote.problem.port-in-use': 'Port {port} is in use by another program.',
   'remote.problem.failed': 'The access could not be opened.',
   'remote.pair': 'Connect a phone',
-  'remote.scan': "Point the phone's camera at the code. It is good for 5 minutes and one use.",
+  'remote.scan':
+    "Point the phone's camera at the code. It is good for 5 minutes and one use; once connected, the phone stays connected.",
   'remote.codeAlt': 'QR code to connect the phone',
   'remote.link': 'Or open this address on the phone',
   'remote.devices': 'Connected phones',

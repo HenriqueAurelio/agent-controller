@@ -48,6 +48,19 @@ export function limitText(
   };
 }
 
+/** The limits of an account that are known, the short one first. */
+export function limitsOf(
+  t: Translate,
+  account: Pick<AccountView, 'limits'>,
+  now: number,
+  language: Language,
+) {
+  return (['session', 'weekly'] as const).flatMap((kind) => {
+    const limit = limitText(t, account.limits?.[kind] ?? null, now, language);
+    return limit ? [{ kind, ...limit }] : [];
+  });
+}
+
 /** "5 h 32% · semana 12%", for a list where there is no room for bars. */
 export function shortUse(
   t: Translate,
@@ -56,9 +69,7 @@ export function shortUse(
   language: Language,
 ): string {
   if (!account.signedIn) return t('accounts.signedOut');
-  const parts = (['session', 'weekly'] as const).flatMap((kind) => {
-    const limit = limitText(t, account.limits?.[kind] ?? null, now, language);
-    return limit ? [`${t(`accounts.${kind}`)} ${limit.pct}%`] : [];
-  });
-  return parts.join(' · ');
+  return limitsOf(t, account, now, language)
+    .map(({ kind, pct }) => `${t(`accounts.${kind}`)} ${pct}%`)
+    .join(' · ');
 }

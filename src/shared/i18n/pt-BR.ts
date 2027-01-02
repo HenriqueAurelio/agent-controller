@@ -163,6 +163,10 @@ export const ptBR = {
   'shortcut.sendPrompt': 'Enviar um prompt às sessões marcadas, ou à atual',
   'shortcut.newGroup': 'Novo grupo de sessões',
   'shortcut.preferences': 'Preferências',
+  'shortcut.timeline': 'Linha do tempo da sessão',
+  'shortcut.queue': 'Fila de prompts da sessão',
+  'shortcut.reviewer': 'Revisor da sessão',
+  'shortcut.checks': 'Verificações da sessão',
   'shortcut.overview': 'Painel geral: todas as sessões numa grade',
 
   'shortcuts.title': 'Atalhos',
@@ -266,7 +270,7 @@ export const ptBR = {
   'agent.outdated':
     'Versão {version} é mais antiga que a mínima suportada ({min}). Os avisos podem não funcionar; atualize o {name}.',
   'agent.newer':
-    'Versão {version} é mais nova que a última testada ({tested}). Deve funcionar; se os avisos falharem, avise.',
+    '{name} {version} é mais novo que a última versão testada ({tested}). Deve funcionar; se os avisos falharem, avise.',
 
   'changeFolder.title': 'Trocar pasta',
   'changeFolder.placeholder': 'Nova pasta da sessão',
@@ -543,8 +547,10 @@ export const ptBR = {
     'Cada conta é uma pasta com o login do agente. O app acha as que já existem e nunca lê o login.',
   'accounts.none': 'Nenhuma conta encontrada neste computador.',
   'accounts.nameOf': 'Nome da conta {name}',
-  'accounts.show': 'Mostrar',
-  'accounts.hide': 'Ocultar',
+  'accounts.show': 'Devolver à lista',
+  'accounts.hide': 'Remover da lista',
+  'accounts.removed': 'Contas removidas da lista',
+  'accounts.clickNew': 'Clique para abrir uma sessão nesta conta',
   'accounts.reserve': 'Pode assumir sessões de outra conta sem perguntar',
   'accounts.command': 'Comando',
   'accounts.commandNone': 'o do agente',
@@ -581,7 +587,8 @@ export const ptBR = {
   'remote.problem.port-in-use': 'A porta {port} está em uso por outro programa.',
   'remote.problem.failed': 'Não foi possível abrir o acesso.',
   'remote.pair': 'Conectar um celular',
-  'remote.scan': 'Aponte a câmera do celular para o código. Ele vale 5 minutos e uma vez só.',
+  'remote.scan':
+    'Aponte a câmera do celular para o código. O código vale 5 minutos e uma vez só; depois de conectado, o celular continua conectado.',
   'remote.codeAlt': 'Código QR para conectar o celular',
   'remote.link': 'Ou abra este endereço no celular',
   'remote.devices': 'Celulares conectados',

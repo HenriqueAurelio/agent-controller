@@ -177,6 +177,7 @@ export function buildCommands({
       {
         id: 'checks',
         title: t('command.checks', { name: selected.name }),
+        shortcut: shortcuts.checks[0],
         run: () => openOverlay('checks'),
       },
       {
@@ -187,16 +188,19 @@ export function buildCommands({
       {
         id: 'reviewer',
         title: t('command.reviewer', { name: selected.name }),
+        shortcut: shortcuts.reviewer[0],
         run: () => openOverlay('reviewer'),
       },
       {
         id: 'queue',
         title: t('command.queue', { name: selected.name }),
+        shortcut: shortcuts.queue[0],
         run: () => openOverlay('queue'),
       },
       {
         id: 'timeline',
         title: t('command.timeline', { name: selected.name }),
+        shortcut: shortcuts.timeline[0],
         run: () => openOverlay('timeline'),
       },
       {

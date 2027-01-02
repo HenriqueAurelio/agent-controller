@@ -8,7 +8,7 @@
     "src/core/git/OverlapService.ts": 503,
     "src/core/sessions/SessionManager.ts": 1454,
     "src/main/app.ts": 764,
-    "src/renderer/src/App.tsx": 953,
+    "src/renderer/src/App.tsx": 941,
     "src/renderer/src/components/ChangesPanel.tsx": 644,
     "src/renderer/src/diffFrame.ts": 545
   }

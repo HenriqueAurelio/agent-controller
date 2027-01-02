@@ -163,6 +163,10 @@ export const es: Record<keyof typeof ptBR, string> = {
   'shortcut.sendPrompt': 'Enviar un prompt a las sesiones marcadas, o a la actual',
   'shortcut.newGroup': 'Nuevo grupo de sesiones',
   'shortcut.preferences': 'Preferencias',
+  'shortcut.timeline': 'Línea de tiempo de la sesión',
+  'shortcut.queue': 'Cola de prompts de la sesión',
+  'shortcut.reviewer': 'Revisor de la sesión',
+  'shortcut.checks': 'Verificaciones de la sesión',
   'shortcut.overview': 'Panel general: todas las sesiones en una cuadrícula',
 
   'shortcuts.title': 'Atajos',
@@ -266,7 +270,7 @@ export const es: Record<keyof typeof ptBR, string> = {
   'agent.outdated':
     'La versión {version} es más antigua que la mínima compatible ({min}). Puede que los avisos no funcionen; actualiza {name}.',
   'agent.newer':
-    'La versión {version} es más nueva que la última probada ({tested}). Debería funcionar; si los avisos fallan, avísanos.',
+    '{name} {version} es más nuevo que la última versión probada ({tested}). Debería funcionar; si los avisos fallan, avísanos.',
 
   'changeFolder.title': 'Cambiar carpeta',
   'changeFolder.placeholder': 'Nueva carpeta de la sesión',
@@ -546,8 +550,10 @@ export const es: Record<keyof typeof ptBR, string> = {
     'Cada cuenta es una carpeta con el inicio de sesión del agente. La app encuentra las que existen y nunca lee el inicio de sesión.',
   'accounts.none': 'No se encontraron cuentas en este equipo.',
   'accounts.nameOf': 'Nombre de la cuenta {name}',
-  'accounts.show': 'Mostrar',
-  'accounts.hide': 'Ocultar',
+  'accounts.show': 'Devolver a la lista',
+  'accounts.hide': 'Quitar de la lista',
+  'accounts.removed': 'Cuentas quitadas de la lista',
+  'accounts.clickNew': 'Haz clic para abrir una sesión en esta cuenta',
   'accounts.reserve': 'Puede asumir sesiones de otra cuenta sin preguntar',
   'accounts.command': 'Comando',
   'accounts.commandNone': 'el del agente',
@@ -584,7 +590,8 @@ export const es: Record<keyof typeof ptBR, string> = {
   'remote.problem.port-in-use': 'El puerto {port} lo usa otro programa.',
   'remote.problem.failed': 'No se pudo abrir el acceso.',
   'remote.pair': 'Conectar un móvil',
-  'remote.scan': 'Apunta la cámara del móvil al código. Vale 5 minutos y una sola vez.',
+  'remote.scan':
+    'Apunta la cámara del móvil al código. El código vale 5 minutos y una sola vez; una vez conectado, el móvil sigue conectado.',
   'remote.codeAlt': 'Código QR para conectar el móvil',
   'remote.link': 'O abre esta dirección en el móvil',
   'remote.devices': 'Móviles conectados',
