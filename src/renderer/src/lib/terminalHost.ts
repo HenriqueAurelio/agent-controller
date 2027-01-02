@@ -2,6 +2,7 @@ import { FitAddon } from '@xterm/addon-fit';
 import { Terminal, type ITheme } from '@xterm/xterm';
 import type { Preferences, ThemeName } from '@shared/prefs';
 import type { TerminalSize } from '@shared/session';
+import { terminalFont } from './terminalFont';
 import { registerTerminalLinks } from './terminalLinks';
 
 const THEMES: Record<ThemeName, ITheme> = {
@@ -76,7 +77,7 @@ export class TerminalHost {
     this.term = new Terminal({
       allowProposedApi: true,
       cursorBlink: true,
-      fontFamily: prefs.fontFamily,
+      fontFamily: terminalFont(prefs.fontFamily),
       fontSize: prefs.fontSize,
       scrollback: prefs.scrollback,
       theme: THEMES[prefs.theme],
@@ -217,7 +218,7 @@ export class TerminalHost {
   }
 
   applyPreferences(prefs: Preferences): void {
-    this.term.options.fontFamily = prefs.fontFamily;
+    this.term.options.fontFamily = terminalFont(prefs.fontFamily);
     this.term.options.fontSize = prefs.fontSize;
     this.term.options.scrollback = prefs.scrollback;
     this.term.options.theme = THEMES[prefs.theme];

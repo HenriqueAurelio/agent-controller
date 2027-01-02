@@ -1,5 +1,5 @@
 // Preferences → Accounts: their names, the ones left out, a new one, and what to do when one ends.
-import { ACCOUNT_NAME_LIMIT, type Account } from '@shared/accounts';
+import { ACCOUNT_NAME_LIMIT, type Account, type AccountView } from '@shared/accounts';
 import { AGENT_COMMAND_LIMIT } from '@shared/agents';
 import { openConnect } from '../lib/connect';
 import { PROFILE_LABEL } from '../lib/format';
@@ -17,75 +17,76 @@ export function AccountsSettings() {
       accounts: prefs.accounts.map((a) => (a.id === id ? { ...a, ...patch } : a)),
     });
 
+  const row = (account: AccountView) => (
+    <li key={account.id}>
+      <div className="field-row">
+        <input
+          key={account.name}
+          aria-label={t('accounts.nameOf', { name: account.name })}
+          defaultValue={account.name}
+          maxLength={ACCOUNT_NAME_LIMIT}
+          onBlur={(e) => {
+            const next = e.target.value.trim();
+            if (next && next !== account.name) update(account.id, { name: next });
+          }}
+        />
+        <AccountUse account={account} />
+        {!account.signedIn && (
+          <button type="button" onClick={() => openConnect({ accountId: account.id })}>
+            {t('connect.start')}
+          </button>
+        )}
+        <button type="button" onClick={() => update(account.id, { hidden: !account.hidden })}>
+          {account.hidden ? t('accounts.show') : t('accounts.hide')}
+        </button>
+      </div>
+      <span className="muted">
+        {[PROFILE_LABEL[account.profile], account.login, account.folder]
+          .filter(Boolean)
+          .join(' · ')}
+      </span>
+      {!account.hidden && (
+        <div className="field-row">
+          {prefs.accountSwitch === 'auto' && (
+            <label className="check">
+              <input
+                type="checkbox"
+                checked={account.reserve}
+                onChange={(e) => update(account.id, { reserve: e.target.checked })}
+              />
+              {t('accounts.reserve')}
+            </label>
+          )}
+          <label className="field-inline">
+            <span>{t('accounts.command')}</span>
+            <input
+              key={account.command}
+              className="command"
+              defaultValue={account.command}
+              placeholder={prefs.agentCommands[account.profile] || t('accounts.commandNone')}
+              maxLength={AGENT_COMMAND_LIMIT}
+              spellCheck={false}
+              onBlur={(e) => update(account.id, { command: e.target.value })}
+            />
+          </label>
+        </div>
+      )}
+    </li>
+  );
+
   return (
     <>
       <fieldset className="field">
         <legend>{t('accounts.title')}</legend>
         <span className="muted">{t('accounts.hint')}</span>
         {views.length === 0 && <span className="muted">{t('accounts.none')}</span>}
-        <ul className="account-settings">
-          {views.map((account) => (
-            <li key={account.id} className={account.hidden ? 'hidden-account' : ''}>
-              <div className="field-row">
-                <input
-                  key={account.name}
-                  aria-label={t('accounts.nameOf', { name: account.name })}
-                  defaultValue={account.name}
-                  maxLength={ACCOUNT_NAME_LIMIT}
-                  onBlur={(e) => {
-                    const next = e.target.value.trim();
-                    if (next && next !== account.name) update(account.id, { name: next });
-                  }}
-                />
-                <AccountUse account={account} />
-                {!account.signedIn && (
-                  <button type="button" onClick={() => openConnect({ accountId: account.id })}>
-                    {t('connect.start')}
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() => update(account.id, { hidden: !account.hidden })}
-                >
-                  {account.hidden ? t('accounts.show') : t('accounts.hide')}
-                </button>
-              </div>
-              <span className="muted">
-                {[PROFILE_LABEL[account.profile], account.login, account.folder]
-                  .filter(Boolean)
-                  .join(' · ')}
-              </span>
-              {!account.hidden && (
-                <div className="field-row">
-                  {prefs.accountSwitch === 'auto' && (
-                    <label className="check">
-                      <input
-                        type="checkbox"
-                        checked={account.reserve}
-                        onChange={(e) => update(account.id, { reserve: e.target.checked })}
-                      />
-                      {t('accounts.reserve')}
-                    </label>
-                  )}
-                  <label className="field-inline">
-                    <span>{t('accounts.command')}</span>
-                    <input
-                      key={account.command}
-                      className="command"
-                      defaultValue={account.command}
-                      placeholder={
-                        prefs.agentCommands[account.profile] || t('accounts.commandNone')
-                      }
-                      maxLength={AGENT_COMMAND_LIMIT}
-                      spellCheck={false}
-                      onBlur={(e) => update(account.id, { command: e.target.value })}
-                    />
-                  </label>
-                </div>
-              )}
-            </li>
-          ))}
-        </ul>
+        <ul className="account-settings">{views.filter((a) => !a.hidden).map(row)}</ul>
+        {views.some((a) => a.hidden) && (
+          <details className="more-options">
+            <summary>{t('accounts.removed')}</summary>
+            <ul className="account-settings">{views.filter((a) => a.hidden).map(row)}</ul>
+          </details>
+        )}
         <div className="field-row">
           <button type="button" className="primary" onClick={() => openConnect()}>
             {t('connect.open')}

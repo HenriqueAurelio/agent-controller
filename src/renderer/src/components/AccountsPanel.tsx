@@ -1,41 +1,29 @@
-// How much of each account is spent, always in sight under the list of sessions.
-import { useEffect, useState } from 'react';
-import { LIMIT_HIGH_PCT, type AccountView } from '@shared/accounts';
+// Every account in sight under the list of sessions: a ring each, the limits on hover.
+import { useState } from 'react';
+import type { AccountView } from '@shared/accounts';
+import { limitsOf } from '../lib/accounts';
 import { openConnect } from '../lib/connect';
-import { limitText } from '../lib/accounts';
+import { PROFILE_LABEL } from '../lib/format';
 import { useT } from '../lib/i18n';
+import { useNow } from '../lib/now';
 import { useAppState } from '../lib/store';
+import { AccountRing, limitLevel } from './AccountRing';
 
-/** The moment, every minute: a limit that starts over goes back to zero by itself. */
-export function useNow(everyMs = 60_000): number {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now()), everyMs);
-    return () => window.clearInterval(timer);
-  }, [everyMs]);
-  return now;
-}
-
+/** The limits in full: how much of each is spent, and when it starts over. */
 export function AccountUse({ account }: { account: AccountView }) {
   const t = useT();
   const language = useAppState((s) => s.prefs.language);
   const now = useNow();
   if (!account.signedIn) return <span className="account-note">{t('accounts.signedOut')}</span>;
-  const limits = (['session', 'weekly'] as const).flatMap((kind) => {
-    const limit = limitText(t, account.limits?.[kind] ?? null, now, language);
-    return limit ? [{ kind, ...limit }] : [];
-  });
+  const limits = limitsOf(t, account, now, language);
   if (!limits.length) return <span className="account-note">{t('accounts.noUse')}</span>;
   return (
     <span className="account-limits">
       {limits.map(({ kind, pct, resets }) => (
-        <span
-          key={kind}
-          className={`account-limit ${pct >= 100 ? 'out' : pct >= LIMIT_HIGH_PCT ? 'high' : ''}`}
-          title={`${t(`accounts.${kind}Long`, { pct })}${resets && `, ${resets}`}`}
-        >
+        <span key={kind} className={`account-limit ${limitLevel(pct)}`}>
           <span className="account-limit-text">
-            {t(`accounts.${kind}`)} <b>{pct}%</b>
+            <span>{t(`accounts.${kind}Long`, { pct })}</span>
+            <span>{resets}</span>
           </span>
           <span
             className="account-bar"
@@ -53,38 +41,89 @@ export function AccountUse({ account }: { account: AccountView }) {
   );
 }
 
+interface Card {
+  id: string;
+  place: { left: number; top?: number; bottom?: number };
+}
+
+const CARD_WIDTH = 270;
+
 export function AccountsPanel({ onNew }: { onNew(accountId: string): void }) {
   const t = useT();
+  const language = useAppState((s) => s.prefs.language);
   const accounts = useAppState((s) => s.accounts.accounts).filter((a) => !a.hidden);
+  const now = useNow();
+  const [card, setCard] = useState<Card | null>(null);
+  const shown = accounts.find((a) => a.id === card?.id);
+
+  const show = (id: string, target: HTMLElement) => {
+    const box = target.getBoundingClientRect();
+    const left = Math.max(8, Math.min(box.left, window.innerWidth - CARD_WIDTH - 8));
+    setCard({
+      id,
+      // Towards the side with room: the list of sessions may be at the top of the window.
+      place:
+        box.top > window.innerHeight / 2
+          ? { left, bottom: window.innerHeight - box.top + 6 }
+          : { left, top: box.bottom + 6 },
+    });
+  };
+  const hide = () => setCard(null);
+
   return (
     <section className="accounts-panel" aria-label={t('accounts.title')}>
-      <h2>{t('accounts.title')}</h2>
       <ul>
         {accounts.map((account) => (
           <li key={account.id}>
             <button
               data-testid="account-row"
-              title={[
-                account.login,
-                account.signedIn
-                  ? t('accounts.newSession', { name: account.name })
-                  : t('connect.again', { name: account.name }),
-              ]
-                .filter(Boolean)
-                .join('\n')}
-              onClick={() =>
-                account.signedIn ? onNew(account.id) : openConnect({ accountId: account.id })
-              }
+              aria-label={[
+                account.name,
+                ...(account.signedIn
+                  ? limitsOf(t, account, now, language).map(
+                      ({ kind, pct, resets }) =>
+                        t(`accounts.${kind}Long`, { pct }) + (resets && `, ${resets}`),
+                    )
+                  : [t('accounts.signedOut')]),
+              ].join('. ')}
+              onMouseEnter={(e) => show(account.id, e.currentTarget)}
+              onMouseLeave={hide}
+              onFocus={(e) => show(account.id, e.currentTarget)}
+              onBlur={hide}
+              onClick={() => {
+                hide();
+                if (account.signedIn) onNew(account.id);
+                else openConnect({ accountId: account.id });
+              }}
             >
-              <span className={`account-name profile-${account.profile}`}>{account.name}</span>
-              <AccountUse account={account} />
+              <AccountRing account={account} />
             </button>
           </li>
         ))}
+        <li>
+          <button
+            className={accounts.length ? 'account-add' : 'link-button'}
+            data-testid="connect-account"
+            aria-label={t('connect.open')}
+            title={t('connect.open')}
+            onClick={() => openConnect()}
+          >
+            {accounts.length ? '+' : t('connect.open')}
+          </button>
+        </li>
       </ul>
-      <button className="link-button" data-testid="connect-account" onClick={() => openConnect()}>
-        {t('connect.open')}
-      </button>
+      {card && shown && (
+        <div className="account-card" role="tooltip" style={{ ...card.place, width: CARD_WIDTH }}>
+          <b>{shown.name}</b>
+          <span className="account-note">
+            {[PROFILE_LABEL[shown.profile], shown.login].filter(Boolean).join(' · ')}
+          </span>
+          <AccountUse account={shown} />
+          <span className="account-note">
+            {shown.signedIn ? t('accounts.clickNew') : t('connect.again', { name: shown.name })}
+          </span>
+        </div>
+      )}
     </section>
   );
 }

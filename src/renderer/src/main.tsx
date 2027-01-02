@@ -5,8 +5,9 @@ import './styles.css';
 import { App } from './App';
 import { ConnectDialog } from './components/ConnectDialog';
 import { store } from './lib/store';
+import { loadTerminalFont } from './lib/terminalFont';
 
-void store.init().then(() => {
+void Promise.all([store.init(), loadTerminalFont()]).then(() => {
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
       <App />

@@ -93,6 +93,19 @@ describe('sanitizeShortcuts', () => {
     expect(Object.keys(result).sort()).toEqual([...SHORTCUT_ACTIONS].sort());
   });
 
+  it('gives a new group its key in preferences saved before it had one, and only then', () => {
+    expect(sanitizeShortcuts({ newGroup: [] }).newGroup).toEqual(DEFAULT_SHORTCUTS.newGroup);
+    expect(sanitizeShortcuts({ newGroup: ['Ctrl+J'] }).newGroup).toEqual(['Ctrl+J']);
+    const cleared = { ...DEFAULT_SHORTCUTS, newGroup: [] };
+    expect(sanitizeShortcuts(cleared).newGroup).toEqual([]);
+  });
+
+  it('a new action does not take a key the user gave to an older one', () => {
+    const result = sanitizeShortcuts({ closeSession: ['Ctrl+Shift+Q'] });
+    expect(result.closeSession).toEqual(['Ctrl+Shift+Q']);
+    expect(result.queue).toEqual([]);
+  });
+
   it('drops invalid bindings and never leaves one binding on two actions', () => {
     const result = sanitizeShortcuts({
       newSession: ['Ctrl+C', 'A', 7, 'Ctrl+K', 'Ctrl+K'],

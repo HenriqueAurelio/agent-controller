@@ -8,7 +8,9 @@ import { accountsOf, shortUse } from '../lib/accounts';
 import { baseName, errorMessage } from '../lib/format';
 import { useT } from '../lib/i18n';
 import { store, useAppState } from '../lib/store';
-import { useNow } from './AccountsPanel';
+import { useNow } from '../lib/now';
+import { AccountRing } from './AccountRing';
+import { ProviderIcon } from './ProviderIcon';
 import { Dialog } from './Dialog';
 import { FolderField } from './FolderField';
 
@@ -46,7 +48,7 @@ export function branchFor(name: string): string {
   return `ac/${slug || 'sessao'}`;
 }
 
-/** What is wrong with an agent that is not found, or not in a version the app knows. */
+/** What keeps an agent from working as it should. One newer than tested is no such thing. */
 function availabilityNote(t: Translate, agent: AgentAvailability): string | null {
   const { displayName: name, version = '' } = agent;
   if (agent.status === 'missing') {
@@ -54,9 +56,6 @@ function availabilityNote(t: Translate, agent: AgentAvailability): string | null
   }
   if (agent.status === 'outdated') {
     return t('agent.outdated', { name, version, min: agent.minVersion });
-  }
-  if (agent.status === 'newer-than-tested') {
-    return t('agent.newer', { version, tested: agent.lastTestedVersion });
   }
   return null;
 }
@@ -239,6 +238,7 @@ export function NewSessionDialog({ request, onClose, onCreated }: Props) {
                     checked={item === option}
                     onChange={() => setPicked({ profile: agent.profile, accountId: own?.id })}
                   />
+                  {own ? <AccountRing account={own} /> : <ProviderIcon profile={agent.profile} />}
                   <span className="profile-name">
                     {title}
                     {title !== agent.displayName && (
@@ -246,7 +246,11 @@ export function NewSessionDialog({ request, onClose, onCreated }: Props) {
                     )}
                     {agent.version && <span className="profile-version"> {agent.version}</span>}
                   </span>
-                  {use && <span className="profile-use">{use}</span>}
+                  {(own?.login || use) && (
+                    <span className="profile-use">
+                      {[own?.login, use].filter(Boolean).join(' · ')}
+                    </span>
+                  )}
                   {note && (
                     <span className={`profile-note ${selectable(agent) ? 'warning' : 'blocking'}`}>
                       {note}
@@ -257,6 +261,17 @@ export function NewSessionDialog({ request, onClose, onCreated }: Props) {
             })}
             {agents.length === 0 && <span className="muted">{t('newSession.detecting')}</span>}
           </div>
+          {agents
+            .filter((agent) => agent.status === 'newer-than-tested')
+            .map((agent) => (
+              <span key={agent.profile} className="muted">
+                {t('agent.newer', {
+                  name: agent.displayName,
+                  version: agent.version ?? '',
+                  tested: agent.lastTestedVersion,
+                })}
+              </span>
+            ))}
         </fieldset>
 
         <details className="more-options" open={moreOpen}>

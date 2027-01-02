@@ -28,6 +28,11 @@ export const SHORTCUT_ACTIONS = [
   'denyPermission',
   'newGroup',
   'preferences',
+  // At the end: a new action never takes the keys the user gave to an older one.
+  'timeline',
+  'queue',
+  'reviewer',
+  'checks',
 ] as const;
 
 export type ShortcutAction = (typeof SHORTCUT_ACTIONS)[number];
@@ -60,8 +65,12 @@ export const DEFAULT_SHORTCUTS: ShortcutMap = {
   // Only taken while the session in sight asks a permission; otherwise they reach the terminal.
   allowPermission: ['Alt+Y'],
   denyPermission: ['Alt+N'],
-  newGroup: [],
+  newGroup: ['Ctrl+Shift+A'],
   preferences: ['Ctrl+,'],
+  timeline: ['Ctrl+Shift+J'],
+  queue: ['Ctrl+Shift+Q'],
+  reviewer: ['Ctrl+Shift+D'],
+  checks: ['Ctrl+Shift+X'],
 };
 
 export const MAX_BINDINGS_PER_ACTION = 4;
@@ -174,10 +183,15 @@ export function normalizeBinding(text: unknown): string | null {
  */
 export function sanitizeShortcuts(input: unknown): ShortcutMap {
   const source = (input && typeof input === 'object' ? input : {}) as Record<string, unknown>;
+  // Saved before the actions of the session menu had keys, when a new group had none either: an
+  // empty list there was the default of the time, not a choice.
+  const older = !Array.isArray(source.timeline);
   const taken = new Set<string>();
   const result = {} as ShortcutMap;
   for (const action of SHORTCUT_ACTIONS) {
-    const wanted = Array.isArray(source[action]) ? source[action] : DEFAULT_SHORTCUTS[action];
+    const saved = source[action];
+    const untouched = older && action === 'newGroup' && Array.isArray(saved) && !saved.length;
+    const wanted = Array.isArray(saved) && !untouched ? saved : DEFAULT_SHORTCUTS[action];
     const bindings: string[] = [];
     for (const item of wanted) {
       const binding = normalizeBinding(item);

@@ -3,6 +3,7 @@ import { FitAddon } from '@xterm/addon-fit';
 import { Terminal } from '@xterm/xterm';
 import { BACKGROUND_LIMIT, type BackgroundCommand, type BackgroundRun } from '@shared/background';
 import { useT } from '../lib/i18n';
+import { terminalFont } from '../lib/terminalFont';
 import { store, useAppState } from '../lib/store';
 import { terminalTheme } from '../lib/terminalHost';
 import { FolderField } from './FolderField';
@@ -278,7 +279,7 @@ function BackgroundOutput({ id, generation }: { id: string; generation: number }
     const element = host.current;
     if (!element) return;
     const term = new Terminal({
-      fontFamily,
+      fontFamily: terminalFont(fontFamily),
       fontSize,
       theme: terminalTheme(theme),
       scrollback: 5000,

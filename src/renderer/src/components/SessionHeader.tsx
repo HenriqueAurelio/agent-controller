@@ -57,7 +57,8 @@ export function SessionHeader({
       id: 'files',
       icon: '▤',
       label: t('common.files'),
-      title: hint(t('app.allFilesHint'), shortcuts.toggleFiles[0]),
+      title: t('app.allFilesHint'),
+      shortcut: shortcuts.toggleFiles[0],
       active: changesOpen && panelMode === 'files',
       onSelect: () => onTogglePanel('files'),
     },
@@ -65,7 +66,8 @@ export function SessionHeader({
       id: 'aux',
       icon: '>_',
       label: t('app.aux'),
-      title: hint(t('app.auxHint'), shortcuts.toggleAux[0]),
+      title: t('app.auxHint'),
+      shortcut: shortcuts.toggleAux[0],
       active: session.auxOpen === true,
       onSelect: onToggleAux,
     },
@@ -79,6 +81,7 @@ export function SessionHeader({
       note:
         timeline.items.length > 0 ? <b className="count">{timeline.items.length}</b> : undefined,
       className: 'timeline-button',
+      shortcut: shortcuts.timeline[0],
       onSelect: () => onOpen('timeline'),
     });
   }
@@ -89,6 +92,7 @@ export function SessionHeader({
       label: t('app.queue'),
       title: t('app.queueHint'),
       testId: 'menu-queue',
+      shortcut: shortcuts.queue[0],
       onSelect: () => onOpen('queue'),
     },
     {
@@ -97,6 +101,7 @@ export function SessionHeader({
       label: t('app.reviewer'),
       title: t('app.reviewerHint'),
       testId: 'menu-reviewer',
+      shortcut: shortcuts.reviewer[0],
       onSelect: () => onOpen('reviewer'),
     },
     {
@@ -105,6 +110,7 @@ export function SessionHeader({
       label: t('app.checks'),
       title: t('app.checksHint'),
       testId: 'menu-checks',
+      shortcut: shortcuts.checks[0],
       onSelect: () => onOpen('checks'),
     },
   );
@@ -151,7 +157,7 @@ export function SessionHeader({
           <button
             className="queue-button session-action"
             onClick={() => onOpen('queue')}
-            title={t('app.queueHint')}
+            title={hint(t('app.queueHint'), shortcuts.queue[0])}
           >
             {t('app.queue')}
             <span className={`count ${session.queue.paused ? 'paused' : ''}`}>
@@ -164,7 +170,7 @@ export function SessionHeader({
             className={`reviewer-button session-action ${session.reviewer.state === 'ready' ? 'ready' : ''}`}
             data-testid="reviewer-button"
             onClick={() => onOpen('reviewer')}
-            title={t('app.reviewerHint')}
+            title={hint(t('app.reviewerHint'), shortcuts.reviewer[0])}
           >
             {session.reviewer.state === 'ready'
               ? t('app.reviewerReady', { count: session.reviewer.count ?? 0 })
@@ -175,7 +181,7 @@ export function SessionHeader({
           <button
             className="checks-button session-action"
             onClick={() => onOpen('checks')}
-            title={t('app.checksHint')}
+            title={hint(t('app.checksHint'), shortcuts.checks[0])}
           >
             {t('app.checks')} <ChecksBadge summary={session.checks} />
           </button>

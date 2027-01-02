@@ -8,6 +8,7 @@ import { copyConversation } from '@core/accounts/moveConversation';
 import { claudeUsageReader, codexUsageReader } from '@core/agents/usage';
 import { createSocketPath, HookServer, type HookMessage } from '@core/signals/HookServer';
 import {
+  accountInitials,
   nextAccount,
   sanitizeAccounts,
   spentPct,
@@ -459,5 +460,14 @@ describe('agentctl as the status line', () => {
 
   it('prints nothing without one, and does not need the app', async () => {
     expect(await run(input, { CLAUDE_CONFIG_DIR: home })).toBe('');
+  });
+});
+
+describe('accountInitials', () => {
+  it('tells the accounts of a provider apart, leaving out its name', () => {
+    expect(accountInitials('Ana Lima')).toBe('AL');
+    expect(accountInitials('ana.souza')).toBe('AS');
+    expect(accountInitials('Claude work')).toBe('WO');
+    expect(accountInitials('Claude')).toBe('CL');
   });
 });
