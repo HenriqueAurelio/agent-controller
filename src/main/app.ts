@@ -129,14 +129,10 @@ export async function startApp(): Promise<void> {
     accounts: () => accounts,
   });
 
-  const persist = (
-    sessions: Session[],
-    selectedSessionId: string | null,
-    groups: SessionGroup[],
-  ) => {
+  const persist = (sessions: Session[], selected: string | null, groups: SessionGroup[]) => {
     data.sessions = sessions;
     data.groups = groups;
-    data.selectedSessionId = selectedSessionId;
+    data.selectedSessionId = selected;
     try {
       store.save(data);
     } catch (err) {
@@ -153,6 +149,8 @@ export async function startApp(): Promise<void> {
     resolveLaunch,
     resolveAuxShell: () => (TEST_SHELL ? testAuxShell() : interactiveShell()),
     persist,
+    // The shell of the tests has no input box to look at.
+    looksBeforeSending: !TEST_SHELL,
   });
   hookServer.on('message', (message) => manager.handleHook(message));
   await hookServer.listen();

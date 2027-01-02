@@ -6,8 +6,8 @@
     "src/core/git/ChangesService.ts": 683,
     "src/core/git/CheckpointService.ts": 641,
     "src/core/git/OverlapService.ts": 503,
-    "src/core/sessions/SessionManager.ts": 1454,
-    "src/main/app.ts": 764,
+    "src/core/sessions/SessionManager.ts": 1401,
+    "src/main/app.ts": 762,
     "src/renderer/src/App.tsx": 941,
     "src/renderer/src/components/ChangesPanel.tsx": 644,
     "src/renderer/src/diffFrame.ts": 545

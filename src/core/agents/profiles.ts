@@ -35,6 +35,11 @@ export interface AgentProfile {
    * are only answered in the terminal.
    */
   permission?: PermissionMenu;
+  /**
+   * The mark at the start of the input box, for the app to see what is in it before and after
+   * sending a text. Absent: texts are sent without looking.
+   */
+  promptMarker?: RegExp;
   /** How a conversation is opened with a known id, and resumed (ADR 0030). */
   conversation: {
     /** Arguments that open a new conversation with an id the app chose; absent: it cannot. */
@@ -81,6 +86,7 @@ export const CLAUDE_CODE: AgentProfile = {
     always: /\b2\.\s+Yes, (?:and don['’]t ask again|allow all)/i,
     keys: { allow: '1', allowAlways: '2', deny: '\x1b' },
   },
+  promptMarker: /^\s*[│┃]?\s*[❯>]/,
   conversation: {
     newWithId: (id) => ['--session-id', id],
     resume: (id) => ({ after: ['--resume', id] }),
