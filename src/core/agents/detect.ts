@@ -34,7 +34,7 @@ export function findOnPath(name: string, env: NodeJS.ProcessEnv = process.env): 
 }
 
 /**
- * Adds to the PATH the folders the installers of the agents use. An agent installed with the app
+ * Adds to the PATH the folders the installers of the agents and of git use. An agent installed with the app
  * open is not on the PATH the app got, and the installer of Claude Code for Windows leaves the
  * PATH to the user. They go last: what the user set comes first.
  */
@@ -42,6 +42,8 @@ export function addInstallFolders(env: NodeJS.ProcessEnv = process.env, home = o
   const folders = [path.join(home, '.local', 'bin')];
   if (process.platform === 'win32' && env.LOCALAPPDATA) {
     folders.push(path.join(env.LOCALAPPDATA, 'Programs', 'OpenAI', 'Codex', 'bin'));
+    folders.push(path.join(env.LOCALAPPDATA, 'Programs', 'Git', 'cmd'));
+    if (env.ProgramFiles) folders.push(path.join(env.ProgramFiles, 'Git', 'cmd'));
   }
   const name = Object.keys(env).find((key) => key.toUpperCase() === 'PATH') ?? 'PATH';
   const current = (env[name] ?? '').split(path.delimiter).filter(Boolean);

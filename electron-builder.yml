@@ -67,7 +67,7 @@ linux:
 # Debian 13 renamed the package to libasound2t64, and there `libasound2` is only a name that
 # liboss4-salsa-asound2 also offers: apt may pick it, and Electron fails on the symbols it lacks.
 # So the new name comes first, and the old one serves Debian 12 and Ubuntu 22.04. Setting
-# `depends` replaces the default list, so it is repeated here.
+# `depends` replaces the default list, so it is repeated here. git is ours: the changes need it.
 deb:
   depends:
     - libgtk-3-0
@@ -81,6 +81,7 @@ deb:
     - libsecret-1-0
     - libgbm1
     - libasound2t64 | libasound2
+    - git
 
 # Out of the v1: auto-update and code signing.
 publish: null

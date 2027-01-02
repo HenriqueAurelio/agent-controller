@@ -1,5 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
-import qrcode from 'qrcode-generator';
+import { useEffect, useState } from 'react';
 import {
   cleanOrigin,
   EMPTY_REMOTE_STATE,
@@ -9,9 +8,12 @@ import {
   type RemoteSettings as Settings,
   type RemoteState,
 } from '@shared/remote';
+import { SETUP_PAGE } from '@shared/setup';
 import { useT } from '../lib/i18n';
 import { useAppState } from '../lib/store';
 import { PhoneSettings } from './PhoneSettings';
+import { QrCode } from './QrCode';
+import { ToolSetup } from './ToolSetup';
 
 const set = (remote: Settings) => void window.api.invoke('prefs:set', { remote });
 
@@ -84,22 +86,11 @@ export function RemoteSettings() {
               </select>
             </label>
             <p className="muted">{t(`remote.about.${remote.network}`)}</p>
-            {remote.network === 'tailscale' && !state.networks.includes('tailscale') && (
-              <ol className="remote-steps" data-testid="tailscale-steps">
-                <li>
-                  {t('remote.tailscale.here')}{' '}
-                  <button
-                    type="button"
-                    onClick={() =>
-                      void window.api.invoke('shell:openExternal', 'https://tailscale.com/download')
-                    }
-                  >
-                    {t('remote.tailscale.download')}
-                  </button>
-                </li>
-                <li>{t('remote.tailscale.phone')}</li>
-                <li>{t('remote.tailscale.then')}</li>
-              </ol>
+            {remote.network === 'tailscale' && state.networks.length > 0 && (
+              <Tailscale
+                here={state.networks.includes('tailscale')}
+                first={!state.devices.length}
+              />
             )}
             {remote.network === 'local' && (
               <label className="field-inline">
@@ -116,11 +107,12 @@ export function RemoteSettings() {
                 />
               </label>
             )}
-            {state.problem && (
-              <p role="alert" className="error-text">
-                {t(`remote.problem.${state.problem}`, { port: remote.port })}
-              </p>
-            )}
+            {state.problem &&
+              !(remote.network === 'tailscale' && state.problem === 'no-network') && (
+                <p role="alert" className="error-text">
+                  {t(`remote.problem.${state.problem}`, { port: remote.port })}
+                </p>
+              )}
             {state.url && !code && (
               <button
                 className="primary"
@@ -172,17 +164,34 @@ export function RemoteSettings() {
   );
 }
 
+/** Away from home: Tailscale here, then on the phone, and only then the code of the app. */
+function Tailscale({ here, first }: { here: boolean; first: boolean }) {
+  const t = useT();
+  return (
+    <ol className="remote-steps" data-testid="tailscale-steps">
+      <li>
+        {t('remote.tailscale.here')}
+        {here ? <p>{t('setup.tailscale.done')}</p> : <ToolSetup tool="tailscale" />}
+      </li>
+      {(first || !here) && (
+        <li>
+          {t('remote.tailscale.phone')}
+          <div className="remote-code">
+            <QrCode url={SETUP_PAGE.tailscale} label={t('remote.tailscale.phoneCode')} cell={3} />
+            <p className="muted">{t('remote.tailscale.phoneHint')}</p>
+          </div>
+        </li>
+      )}
+      {(first || !here) && <li>{t('remote.tailscale.then')}</li>}
+    </ol>
+  );
+}
+
 function Code({ code }: { code: PairingCode }) {
   const t = useT();
-  const image = useMemo(() => {
-    const qr = qrcode(0, 'M');
-    qr.addData(code.url);
-    qr.make();
-    return qr.createDataURL(5, 20);
-  }, [code.url]);
   return (
     <div className="remote-code">
-      <img src={image} alt={t('remote.codeAlt')} />
+      <QrCode url={code.url} label={t('remote.codeAlt')} />
       <div>
         <p>{t('remote.scan')}</p>
         <input

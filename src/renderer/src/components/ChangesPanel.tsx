@@ -6,7 +6,7 @@ import type { SessionView } from '@shared/session';
 import type { FrameMarker, ParentMessage } from '../lib/diffProtocol';
 import { checkpointLabel, useCheckpoints } from '../lib/checkpoints';
 import { errorMessage } from '../lib/format';
-import { rich, useT } from '../lib/i18n';
+import { useT } from '../lib/i18n';
 import { groupChanges } from '../lib/changeGroups';
 import { useOverlaps } from '../lib/overlaps';
 import { useAppState } from '../lib/store';
@@ -15,6 +15,7 @@ import { useProblems } from '../lib/useProblems';
 import type { ReviewComment } from '@shared/review';
 import { ChangeList } from './ChangeList';
 import { ChangesHeader } from './ChangesHeader';
+import { ChangesUnavailable } from './ChangesUnavailable';
 import { CommitBar } from './CommitBar';
 import { DiffView } from './DiffView';
 import { FileTree } from './FileTree';
@@ -64,34 +65,6 @@ interface Props {
   requestedLocation?: LocationRequest | null;
   /** Opens a file in the panel of another session: the ⚠ of a file that both changed. */
   onOpenInSession(sessionId: string, file: string): void;
-}
-
-function Unavailable({ overview }: { overview: Extract<GitOverview, { ok: false }> }) {
-  const t = useT();
-  if (overview.reason === 'git-missing') {
-    return (
-      <div className="panel-message">
-        <h3>{t('git.missing.title')}</h3>
-        <p>{rich(t('git.missing.body'), { url: <code>https://git-scm.com</code> })}</p>
-      </div>
-    );
-  }
-  if (overview.reason === 'git-too-old') {
-    return (
-      <div className="panel-message">
-        <h3>{t('git.tooOld.title')}</h3>
-        <p>
-          {t('git.tooOld.body', { found: overview.gitVersion ?? '', min: overview.minVersion })}
-        </p>
-      </div>
-    );
-  }
-  return (
-    <div className="panel-message">
-      <h3>{t('git.notRepo.title')}</h3>
-      <p>{rich(t('git.notRepo.body'), { command: <code>git init</code> })}</p>
-    </div>
-  );
 }
 
 /** "See changes": what the agent changed, with the working-tree side open for editing. */
@@ -474,7 +447,9 @@ export function ChangesPanel({
       {!browsing && !error && !overview && (
         <div className="panel-message">{t('changes.loading')}</div>
       )}
-      {!browsing && !error && overview && !overview.ok && <Unavailable overview={overview} />}
+      {!browsing && !error && overview && !overview.ok && (
+        <ChangesUnavailable overview={overview} />
+      )}
       {!browsing && !error && overview?.ok && changes.length === 0 && (
         <div className="panel-message">
           <h3>{t('changes.none.title')}</h3>

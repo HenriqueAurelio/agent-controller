@@ -3,8 +3,8 @@ import type { ConnectRequest, ConnectState } from '@shared/accounts';
 import type { AgentAvailability } from '@shared/agents';
 import { UserError } from '@shared/i18n';
 import type { AgentProfileId } from '@shared/session';
-import { wrapInShell, type LaunchCommand } from '../agents';
-import { PtyManager } from '../pty/PtyManager';
+import { wrapInShell } from '../agents';
+import { OneProgram } from '../pty/OneProgram';
 import type { AccountService } from './AccountService';
 import { deviceCode, lastWords, loginUrl, plainOutput } from './loginOutput';
 
@@ -16,12 +16,8 @@ const LOGIN_ARGS: Record<AgentProfileId, readonly string[]> = {
 const DEVICE_ARGS: Partial<Record<AgentProfileId, readonly string[]>> = {
   codex: ['login', '--device-auth'],
 };
-const PTY_ID = 'connect';
 /** An authorization forgotten in a tab does not hold a process forever. */
 const TIMEOUT_MS = 15 * 60_000;
-/** So that no link is broken in two lines. */
-const COLS = 4000;
-const OUTPUT_LIMIT = 64_000;
 
 export interface AccountConnectOptions {
   accounts: AccountService;
@@ -37,17 +33,17 @@ export interface AccountConnectOptions {
  * own login, and shows what it asks. One at a time. The app never reads what the login keeps.
  */
 export class AccountConnect extends EventEmitter<{ changed: [state: ConnectState | null] }> {
-  private readonly pty = new PtyManager();
+  private readonly program: OneProgram;
   private state: ConnectState | null = null;
   /** The attempt in course: what belongs to an older one is ignored. */
   private attempt = 0;
   /** The account made for this login, which goes away when nobody signs in. */
   private made: string | null = null;
-  private output = '';
 
   constructor(private readonly options: AccountConnectOptions) {
     super();
-    this.pty.on('data', (_id, chunk) => this.read(chunk));
+    this.program = new OneProgram(options.cwd);
+    this.program.on('output', () => this.read());
   }
 
   async start(request: ConnectRequest): Promise<void> {
@@ -62,8 +58,9 @@ export class AccountConnect extends EventEmitter<{ changed: [state: ConnectState
         if (!request.install) return this.set({ step: 'missing', detail: agent.installCommand });
         this.set({ step: 'installing' });
         const env = { CODEX_NON_INTERACTIVE: '1' };
-        const installed = await this.run(
+        const installed = await this.program.run(
           wrapInShell({ file: '', args: [], env }, agent.installCommand),
+          TIMEOUT_MS,
         );
         if (attempt !== this.attempt) return;
         agent = await this.agent(profile, true);
@@ -95,11 +92,14 @@ export class AccountConnect extends EventEmitter<{ changed: [state: ConnectState
     this.set({ step: 'waiting', accountId: account.id });
     const args = (request.device && DEVICE_ARGS[profile]) || LOGIN_ARGS[profile];
     const [file, ...before] = program ?? [agent.path ?? agent.executable];
-    const exitCode = await this.run({
-      file: file!,
-      args: [...before, ...args],
-      env: accounts.loginEnv(account, program !== undefined),
-    });
+    const exitCode = await this.program.run(
+      {
+        file: file!,
+        args: [...before, ...args],
+        env: accounts.loginEnv(account, program !== undefined),
+      },
+      TIMEOUT_MS,
+    );
     if (attempt !== this.attempt) return;
     if (exitCode !== 0) return this.fail(lastWords(this.text()));
     this.made = null;
@@ -111,13 +111,13 @@ export class AccountConnect extends EventEmitter<{ changed: [state: ConnectState
   answer(code: string): void {
     const clean = code.trim();
     if (this.state?.step !== 'waiting' || !clean) return;
-    this.pty.write(PTY_ID, `${clean}\r`);
+    this.program.write(`${clean}\r`);
   }
 
   /** Gives up, or closes one that ended. */
   async cancel(): Promise<void> {
     this.attempt++;
-    if (this.pty.has(PTY_ID)) await this.pty.kill(PTY_ID, { graceMs: 0 });
+    await this.program.end();
     await this.dropMade();
     if (this.state) this.set(null);
   }
@@ -134,34 +134,11 @@ export class AccountConnect extends EventEmitter<{ changed: [state: ConnectState
     return found;
   }
 
-  private run(command: LaunchCommand): Promise<number> {
-    this.output = '';
-    return new Promise((resolve, reject) => {
-      let timer: NodeJS.Timeout | undefined = undefined;
-      const onExit = (_id: string, exit: { exitCode: number }) => {
-        clearTimeout(timer);
-        this.pty.off('exit', onExit);
-        resolve(exit.exitCode);
-      };
-      this.pty.on('exit', onExit);
-      try {
-        this.pty.create({ id: PTY_ID, ...command, cwd: this.options.cwd, cols: COLS, rows: 40 });
-        timer = setTimeout(() => void this.pty.kill(PTY_ID, { graceMs: 0 }), TIMEOUT_MS);
-      } catch (err) {
-        this.pty.off('exit', onExit);
-        reject(err as Error);
-      }
-    });
-  }
-
   private text(): string {
-    return plainOutput(this.output);
+    return plainOutput(this.program.output);
   }
 
-  private read(chunk: string): void {
-    // The terminal of Windows asks what it talks to, and holds the output back until it knows.
-    if (chunk.includes('\x1b[c')) this.pty.write(PTY_ID, '\x1b[?62c');
-    this.output = (this.output + chunk).slice(-OUTPUT_LIMIT);
+  private read(): void {
     const state = this.state;
     if (state?.step !== 'waiting') return;
     const text = this.text();

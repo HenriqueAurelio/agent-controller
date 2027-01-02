@@ -142,7 +142,7 @@ Ver as sessões, responder, permitir um pedido, ver o que mudou e abrir uma sess
 
 1. Em **Preferências → Celular**, ligue **Permitir ver e responder as sessões pelo celular**.
 2. Escolha a **rede**:
-   - **Tailscale** (recomendada): instale o [Tailscale](https://tailscale.com) no computador e no celular, com a mesma conta. Funciona fora de casa, e a conexão é cifrada.
+   - **Tailscale** (recomendada): funciona fora de casa, e a conexão é cifrada. Clique em **Instalar e conectar**: o app instala o [Tailscale](https://tailscale.com) neste computador e abre a página para você entrar. No celular, aponte a câmera para o código, instale o app Tailscale e entre com a mesma conta. Essa parte o computador não consegue fazer por você.
    - **Rede local:** só no mesmo Wi-Fi, e **sem cifra**. Use apenas numa rede em que você confia.
    - **Só este computador:** para quem põe um túnel https na frente, como `tailscale serve --bg 4517`. Informe o endereço dele no campo.
 3. Clique em **Conectar um celular** e aponte a câmera para o código. Ele vale 5 minutos e uma vez só.
@@ -154,7 +154,7 @@ Na página, cada sessão tem **Conversa**, **Mudanças** e **Terminal** (a tela 
 - **Não abriu no celular?** Na primeira vez o Windows pode perguntar se o Aurelium pode usar a rede: permita em redes **privadas**. No Linux, libere a porta 4517 no firewall, se houver um.
 - **O computador precisa estar ligado.** Na tomada, com o acesso ligado, o app evita que ele suspenda sozinho.
 
-As decisões estão nas ADRs [0038](adr/0038-sessoes-com-a-janela-fechada.md) e [0039](adr/0039-sessoes-no-celular.md).
+As decisões estão nas ADRs [0038](adr/0038-sessoes-com-a-janela-fechada.md), [0039](adr/0039-sessoes-no-celular.md) e [0042](adr/0042-instalar-dependencias-pelo-app.md).
 
 ### Pedir por voz
 
