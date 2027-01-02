@@ -438,8 +438,6 @@ export const en: Record<keyof typeof ptBR, string> = {
   'changes.untouched': 'No changes: {names}',
 
   'git.missing.title': 'git is not installed',
-  'git.missing.body':
-    'The changes panel uses git to know what the agent changed. Install it from {url} and open the panel again.',
   'git.tooOld.title': 'The git version is too old',
   'git.tooOld.body':
     'Found git {found}; the panel needs {min} or newer. Update git and open the panel again.',
@@ -573,8 +571,6 @@ export const en: Record<keyof typeof ptBR, string> = {
   'remote.network.lan': 'Local network (same Wi-Fi)',
   'remote.network.local': 'This computer only (a tunnel of yours)',
   'remote.notHere': '(not found)',
-  'remote.about.tailscale':
-    'Recommended. Install Tailscale on the computer and on the phone with the same account: it works away from home and the connection is encrypted.',
   'remote.about.lan':
     'Works only on the same Wi-Fi, and the connection is not encrypted: use it only on a network you trust.',
   'remote.about.local':
@@ -674,13 +670,29 @@ export const en: Record<keyof typeof ptBR, string> = {
   'connect.finish': 'Done',
   'connect.failed': 'Could not connect.',
   'connect.retry': 'Try again',
-  'remote.tailscale.here':
-    'Install Tailscale on this computer and sign in (with Google, for example).',
-  'remote.tailscale.download': 'Download Tailscale',
-  'remote.tailscale.phone':
-    'Install the Tailscale app on the phone and sign in with the same account.',
+  'remote.about.tailscale':
+    'Recommended. It works away from home, and the connection is encrypted.',
+  'remote.tailscale.here': 'On this computer',
+  'remote.tailscale.phone': 'On the phone: point the camera and install the Tailscale app',
+  'remote.tailscale.phoneHint':
+    'Sign in with the same account you used on this computer and keep Tailscale on.',
+  'remote.tailscale.phoneCode': 'QR code to get Tailscale on the phone',
   'remote.tailscale.then':
-    'Come back here: the app notices by itself within 30 seconds and shows the button to connect the phone.',
+    'Then click “Connect a phone”. The button shows once this computer is in the network.',
+  'setup.tailscale.hint':
+    'Aurelium installs Tailscale and opens the page for you to sign in, with a Google account for example. The system asks for your permission to install. By going on, you accept the terms of Tailscale.',
+  'setup.tailscale.start': 'Install and connect',
+  'setup.tailscale.waiting': 'Sign in on the page that opened. Use the same account on the phone.',
+  'setup.tailscale.done': '✓ Connected to Tailscale.',
+  'setup.tailscale.failed': 'Tailscale could not be connected.',
+  'setup.git.hint':
+    'The changes panel uses git to know what the agent changed. Aurelium can install it; the system asks for your permission.',
+  'setup.git.start': 'Install git',
+  'setup.git.done': 'git was installed.',
+  'setup.git.failed': 'git could not be installed.',
+  'setup.installing':
+    'Installing. It may take a few minutes. If the system asks for permission, accept it (the request may be behind this window).',
+  'setup.byHand': 'Get it from the site',
   'error.session.notFound': 'Session not found',
   'error.worktree.notRepo': '{folder} is not in a git repository: there is nothing to copy.',
   'error.worktree.badBranch': '“{branch}” is not a valid branch name.',

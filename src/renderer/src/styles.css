@@ -4349,7 +4349,16 @@ textarea.associations {
   flex: 1;
 }
 .remote-steps {
-  margin: 0;
+  margin: 0 0 16px;
   padding-left: 20px;
-  line-height: 1.8;
+  line-height: 1.6;
+}
+.remote-steps li + li {
+  margin-top: 12px;
+}
+.panel-message .tool-setup .field-row {
+  justify-content: center;
+}
+.tool-setup p {
+  margin: 6px 0;
 }

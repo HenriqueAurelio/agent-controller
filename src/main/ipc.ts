@@ -52,6 +52,7 @@ import {
 } from '@shared/session';
 import { registerAccountsIpc } from './ipc/accounts';
 import { registerRemoteIpc } from './ipc/remote';
+import { registerSetupIpc } from './ipc/setup';
 import { registerVoiceIpc } from './ipc/voice';
 import type { FirstPrompts } from '@core/sessions/FirstPrompts';
 import type { Remote } from './remote';
@@ -433,6 +434,7 @@ export function registerIpc(context: IpcContext): void {
   };
   registerAccountsIpc(kit);
   registerRemoteIpc(kit);
+  registerSetupIpc(kit);
   registerVoiceIpc(kit);
   registerPullsIpc(kit);
   registerGitIpc(kit);

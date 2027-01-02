@@ -2,6 +2,7 @@
 // This is the meeting point of the core and interface fronts: change it only together.
 import type { AccountsState, ConnectRequest, ConnectState } from './accounts';
 import type { PairingCode, RemoteState } from './remote';
+import type { SetupState, SetupStates, SetupTool } from './setup';
 import type { AgentAvailability } from './agents';
 import type { CheckConfig, ChecksInfo } from './checks';
 import type { CheckpointList, CheckpointUsage, RestoreResult } from './checkpoints';
@@ -127,6 +128,11 @@ export interface IpcCommands {
   /** A code for one more phone, good for one use; null while the server does not listen. */
   'remote:pair': () => PairingCode | null;
   'remote:revoke': (deviceId: string) => void;
+  /** How the installation of each program goes, for who opens the window in the middle of one. */
+  'setup:get': () => SetupStates;
+  /** Installs a program the app depends on; `setup:changed` says how it goes. */
+  'setup:start': (tool: SetupTool) => void;
+  'setup:cancel': (tool: SetupTool) => void;
   /** Ends the app and its agents, asking first when one is running. */
   'app:quit': () => void;
   'accounts:get': () => AccountsState;
@@ -440,6 +446,7 @@ export interface IpcEvents {
   /** The system-wide key of the requests by voice was pressed. */
   'voice:open': () => void;
   'remote:changed': (state: RemoteState) => void;
+  'setup:changed': (tool: SetupTool, state: SetupState | null) => void;
   'accounts:changed': (state: AccountsState) => void;
   'accounts:connecting': (state: ConnectState | null) => void;
   'app:focusSession': (id: string) => void;

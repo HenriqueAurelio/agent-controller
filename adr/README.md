@@ -45,6 +45,7 @@ Registro das decisões de arquitetura do agent-controller. Cada arquivo traz o c
 | [0039](0039-sessoes-no-celular.md) | As sessões no celular: página servida pelo app, uma rede só, pareamento por código | Aceita |
 | [0040](0040-pedidos-por-voz.md) | Pedidos por voz com o ditado do sistema, mostrados antes de ir | Aceita |
 | [0041](0041-conectar-conta-pelo-app.md) | Conectar uma conta pelo app, com o login do próprio agente | Aceita |
+| [0042](0042-instalar-dependencias-pelo-app.md) | O app instala o que ele precisa, quando precisa | Aceita |
 
 ## Status
 

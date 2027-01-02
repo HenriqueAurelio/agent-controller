@@ -19,17 +19,22 @@ export function plainOutput(raw: string): string {
 }
 /* eslint-enable no-control-regex */
 
-/** The page that authorizes. Only a whole link counts: output arrives in pieces. */
-export function loginUrl(profile: AgentProfileId, text: string): string | null {
+/** The first link to one of these hosts. Only a whole one counts: output arrives in pieces. */
+export function linkTo(hosts: readonly string[], text: string): string | null {
   for (const [, link] of text.matchAll(/(https:\/\/\S+)\s/g)) {
     try {
       const url = new URL(link!);
-      if (HOSTS[profile].includes(url.hostname)) return url.href;
+      if (hosts.includes(url.hostname)) return url.href;
     } catch {
       // Not a link after all.
     }
   }
   return null;
+}
+
+/** The page that authorizes. */
+export function loginUrl(profile: AgentProfileId, text: string): string | null {
+  return linkTo(HOSTS[profile], text);
 }
 
 /** The code to type in the page, when the login is by code. */
